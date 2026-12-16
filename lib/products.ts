@@ -11,4 +11,4 @@ export const products: Product[] = [
   p("brush-set","Makeup Brush Set","Accessories",2300,"#111111","Brushes for face and eyes.","Wash weekly with mild soap.",{best:true}),
 ];
 export const kes = (n:number) => `KES ${n.toLocaleString("en-KE")}`;
-export const delivery = (subtotal:number) => subtotal >= 5000 || subtotal === 0 ? 0 : 300;
+export const delivery = (subtotal:number,fee=300,threshold=5000) => subtotal >= threshold || subtotal === 0 ? 0 : fee;

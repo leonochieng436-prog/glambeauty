@@ -1,29 +1,36 @@
 generator client {
   provider = "prisma-client-js"
 }
+
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
 }
+
 model Product {
-  slug     String  @id
-  name     String
-  brand    String
-  category String
-  price    Int
-  was      Int?
-  stock    Int
-  tone     String  @default("#B91C1C")
-  image    String?
-  about    String
-  use      String
-  isNew    Boolean @default(false)
-  best     Boolean @default(false)
-  active   Boolean @default(true)
+  slug              String   @id
+  sku               String?  @unique
+  name              String
+  brand             String
+  category          String
+  price             Int
+  was               Int?
+  costPrice         Int?
+  stock             Int
+  lowStockThreshold Int      @default(5)
+  tone              String   @default("#B91C1C")
+  image             String?
+  about             String
+  use               String
+  isNew             Boolean  @default(false)
+  best              Boolean  @default(false)
+  active            Boolean  @default(true)
+  createdAt         DateTime @default(now())
 }
+
 model Order {
-  id         String      @id @default(cuid())
-  createdAt  DateTime    @default(now())
+  id         String       @id @default(cuid())
+  createdAt  DateTime     @default(now())
   name       String
   email      String
   phone      String
@@ -34,12 +41,14 @@ model Order {
   payment    String
   delivery   Int
   total      Int
-  status     String      @default("Pending")
-  paid       Boolean     @default(false)
+  status     String       @default("Pending")
+  paid       Boolean      @default(false)
   reference  String?
-  checkoutId String?     @unique
+  checkoutId String?      @unique
   items      OrderItem[]
+  events     OrderEvent[]
 }
+
 model OrderItem {
   id      Int    @id @default(autoincrement())
   orderId String
@@ -48,4 +57,61 @@ model OrderItem {
   name    String
   price   Int
   qty     Int
+}
+
+model OrderEvent {
+  id        String   @id @default(cuid())
+  orderId   String
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  from      String?
+  to        String
+  note      String?
+  actor     String
+  createdAt DateTime @default(now())
+
+  @@index([orderId, createdAt])
+}
+
+model InventoryMovement {
+  id          String   @id @default(cuid())
+  productSlug String
+  productName String
+  previous    Int
+  change      Int
+  next        Int
+  reason      String
+  actor       String
+  createdAt   DateTime @default(now())
+
+  @@index([productSlug, createdAt])
+}
+
+model SiteSetting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}
+
+model NewsletterSubscriber {
+  id                   String    @id @default(cuid())
+  email                String    @unique
+  unsubscribeTokenHash String    @unique
+  consent              Boolean   @default(true)
+  active               Boolean   @default(true)
+  subscribedAt         DateTime  @default(now())
+  unsubscribedAt       DateTime?
+
+  @@index([active, subscribedAt])
+}
+
+model ActivityLog {
+  id        String   @id @default(cuid())
+  actor     String
+  action    String
+  module    String
+  recordId  String?
+  details   String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
 }

@@ -1,28 +1,234 @@
 "use server";
+import { createHash, randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
-import { isAdmin, signIn } from "@/lib/auth";
-export async function login(f:FormData) { await signIn(String(f.get("password"))); revalidatePath("/admin"); }
-export async function saveProduct(f:FormData) {
+import { isAdmin, signIn, signOut } from "@/lib/auth";
+
+const requireAdmin = async () => {
   if (!(await isAdmin())) throw new Error("Unauthorised");
-  const s = (k:string) => String(f.get(k) ?? "").trim();
-  const n = (k:string) => Math.max(0,Math.round(Number(s(k))||0));
-  const slug = s("slug") || s("name").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
-  const data = {name:s("name"),brand:s("brand"),category:s("category"),about:s("about"),use:s("use"),price:n("price"),was:n("was")||null,stock:n("stock"),
-    image:s("image").startsWith("https://")?s("image"):null,isNew:f.has("isNew"),best:f.has("best"),active:f.has("active")};
-  if (!slug || !data.name || !data.price) return;
-  await db.product.upsert({where:{slug},update:data,create:{slug,...data}});
-  revalidatePath("/admin");
+};
+const text = (form:FormData,key:string,max=500) => String(form.get(key) ?? "").trim().slice(0,max);
+const integer = (form:FormData,key:string,min=0) => {
+  const raw = text(form,key,30);
+  const value = Number(raw);
+  if (!Number.isSafeInteger(value) || value<min) throw new Error(`Invalid ${key}.`);
+  return value;
+};
+const audit = (tx:Prisma.TransactionClient, action:string, module:string, recordId:string, details:string) =>
+  tx.activityLog.create({data:{actor:"Admin",action,module,recordId,details}});
+
+export async function login(form:FormData) {
+  const valid = await signIn(text(form,"password",256));
+  if (!valid) redirect("/admin?login=failed");
+  redirect("/admin");
 }
-export async function updateOrder(f:FormData) {
-  if (!(await isAdmin())) throw new Error("Unauthorised");
-  const id = String(f.get("id")), status = String(f.get("status"));
-  if (!["Pending","Confirmed","Processing","Shipped","Delivered","Cancelled"].includes(status)) return;
+export async function logout() {
+  await signOut();
+  redirect("/admin");
+}
+
+export async function saveProduct(form:FormData) {
+  await requireAdmin();
+  const name = text(form,"name",160);
+  const slugInput = text(form,"slug",180);
+  const slug = slugInput || name.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+  const image = text(form,"image",1000);
+  if (!name || !slug) throw new Error("Product name and slug are required.");
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) throw new Error("Slug may contain lowercase letters, numbers and single hyphens only.");
+  if (!text(form,"brand",100) || !text(form,"category",80)) throw new Error("Product brand and category are required.");
+  if(image) {
+    let url:URL;
+    try { url=new URL(image); } catch { throw new Error("Enter a valid product image URL."); }
+    if(url.protocol!=="https:"||!(url.hostname==="images.unsplash.com"||url.hostname.endsWith(".cloudinary.com"))) throw new Error("Product images must come from Unsplash or Cloudinary over HTTPS.");
+  }
+  const data = {
+    name,
+    brand:text(form,"brand",100),
+    category:text(form,"category",80),
+    about:text(form,"about",2000),
+    use:text(form,"use",2000),
+    price:integer(form,"price",1),
+    was:text(form,"was") ? integer(form,"was",1) : null,
+    costPrice:text(form,"costPrice") ? integer(form,"costPrice") : null,
+    stock:integer(form,"stock"),
+    lowStockThreshold:integer(form,"lowStockThreshold"),
+    sku:text(form,"sku",80) || null,
+    image:image || null,
+    isNew:form.has("isNew"),
+    best:form.has("best"),
+    active:form.has("active")
+  };
+  if (data.was!==null && data.was<=data.price) throw new Error("Previous price must be greater than the selling price.");
   await db.$transaction(async tx => {
-    const o = await tx.order.findUniqueOrThrow({where:{id},include:{items:true}});
-    if (o.status==="Cancelled") return;
-    if (status==="Cancelled") for (const i of o.items) await tx.product.updateMany({where:{slug:i.slug},data:{stock:{increment:i.qty}}});
-    await tx.order.update({where:{id},data:{status,paid:f.has("paid"),reference:String(f.get("reference")??"")||null}});
+    const previous=await tx.product.findUnique({where:{slug}});
+    const product=await tx.product.upsert({where:{slug},update:data,create:{slug,...data}});
+    if ((!previous&&product.stock>0)||(previous&&previous.stock!==product.stock)) {
+      await tx.inventoryMovement.create({data:{
+        productSlug:slug,productName:product.name,previous:previous?.stock??0,
+        change:product.stock-(previous?.stock??0),next:product.stock,
+        reason:previous?"Product editor stock adjustment":"Initial stock",actor:"Admin"
+      }});
+    }
+    await audit(tx,"saved","Product",slug,`Saved product ${name}`);
+  },{isolationLevel:"Serializable"});
+  revalidatePath("/admin");
+  revalidatePath("/");
+  revalidatePath("/shop");
+}
+
+export async function updateProductStatus(form:FormData) {
+  await requireAdmin();
+  const slug = text(form,"slug",180);
+  const active = form.get("active")==="true";
+  if (!slug) throw new Error("Product is required.");
+  await db.$transaction(async tx => {
+    const product = await tx.product.update({where:{slug},data:{active}});
+    await audit(tx,active?"published":"unpublished","Product",slug,`${product.name} ${active?"published":"unpublished"}`);
   });
   revalidatePath("/admin");
+  revalidatePath("/");
+  revalidatePath("/shop");
+}
+
+export async function adjustInventory(form:FormData) {
+  await requireAdmin();
+  const slug = text(form,"slug",180);
+  const mode = text(form,"mode",12);
+  const quantity = integer(form,"quantity",mode==="set"?0:1);
+  const reason = text(form,"reason",300);
+  if (!slug || !reason || !["add","remove","set"].includes(mode)) throw new Error("Choose a product, adjustment type and reason.");
+  await db.$transaction(async tx => {
+    const product = await tx.product.findUniqueOrThrow({where:{slug}});
+    const next = mode==="set" ? quantity : mode==="add" ? product.stock+quantity : product.stock-quantity;
+    if (next<0) throw new Error("Stock cannot be reduced below zero.");
+    await tx.product.update({where:{slug},data:{stock:next}});
+    await tx.inventoryMovement.create({data:{
+      productSlug:slug,productName:product.name,previous:product.stock,
+      change:next-product.stock,next,reason,actor:"Admin"
+    }});
+    await audit(tx,"adjusted","Inventory",slug,`${product.name}: ${product.stock} → ${next}; ${reason}`);
+  },{isolationLevel:"Serializable"});
+  revalidatePath("/admin");
+  revalidatePath("/");
+  revalidatePath("/shop");
+}
+
+export async function setSubscriberStatus(form:FormData) {
+  await requireAdmin();
+  const id=text(form,"id",100);
+  const active=form.get("active")==="true";
+  if(!id) throw new Error("Subscriber record is required.");
+  await db.$transaction(async tx=>{
+    const subscriber=await tx.newsletterSubscriber.findUniqueOrThrow({where:{id}});
+    if(active&&!subscriber.consent) throw new Error("A subscriber without recorded consent cannot be reactivated.");
+    await tx.newsletterSubscriber.update({where:{id},data:{active,unsubscribedAt:active?null:new Date()}});
+    await audit(tx,active?"reactivated":"unsubscribed","Newsletter",id,subscriber.email);
+  });
+  revalidatePath("/admin");
+}
+
+const transitions:Record<string,string[]> = {
+  Pending:["Confirmed","Cancelled"],
+  Confirmed:["Processing","Cancelled"],
+  Processing:["Shipped","Cancelled"],
+  Shipped:["Delivered"],
+  Delivered:[],
+  Cancelled:[]
+};
+export async function updateOrder(form:FormData) {
+  await requireAdmin();
+  const id = text(form,"id",100);
+  const status = text(form,"status",30);
+  const note = text(form,"note",500);
+  if (!id || !Object.hasOwn(transitions,status)) throw new Error("Invalid order update.");
+  await db.$transaction(async tx => {
+    const order = await tx.order.findUniqueOrThrow({where:{id},include:{items:true}});
+    if (order.status===status) return;
+    if (!transitions[order.status]?.includes(status)) throw new Error(`Order cannot move from ${order.status} to ${status}.`);
+    if (status==="Cancelled" && order.paid) throw new Error("Paid orders cannot be cancelled until a verified refund workflow is available.");
+    if (status==="Cancelled") {
+      for (const item of order.items) {
+        const product = await tx.product.findUnique({where:{slug:item.slug}});
+        if(!product) {
+          await audit(tx,"restock skipped","Inventory",item.slug,`Product missing while cancelling order ${order.id}`);
+          continue;
+        }
+        const updated = await tx.product.update({where:{slug:item.slug},data:{stock:{increment:item.qty}}});
+        await tx.inventoryMovement.create({data:{
+          productSlug:item.slug,productName:item.name,previous:product.stock,change:item.qty,next:updated.stock,
+          reason:`Restock for cancelled order ${order.id}`,actor:"Admin"
+        }});
+      }
+    }
+    await tx.order.update({where:{id},data:{status}});
+    await tx.orderEvent.create({data:{orderId:id,from:order.status,to:status,note:note||null,actor:"Admin"}});
+    await audit(tx,"status changed","Order",id,`${order.status} → ${status}${note?`; ${note}`:""}`);
+  },{isolationLevel:"Serializable"});
+  revalidatePath("/admin");
+  revalidatePath(`/order/${id}`);
+}
+
+const editableSettings = new Set([
+  "announcement","heroEyebrow","heroTitle","heroDescription","heroImage","heroCtaText","heroCtaHref",
+  "campaignTitle","campaignDescription","campaignImage","campaignCtaText","campaignCtaHref",
+  "brandStory","brandStoryImage","contactEmail","contactPhone",
+  "whatsapp","instagram","facebook","tiktok","deliveryFee","freeDeliveryThreshold"
+]);
+export async function saveSettings(form:FormData) {
+  await requireAdmin();
+  const data = Array.from(editableSettings).filter(key=>form.has(key)).map(key=>{
+    const setting=String(form.get(key)??"").trim().slice(0,2000);
+    if ((key.endsWith("Image")||["whatsapp","instagram","facebook","tiktok"].includes(key)) && setting) {
+      let url:URL;
+      try { url=new URL(setting); } catch { throw new Error(`${key} must be a valid HTTPS URL.`); }
+      if(url.protocol!=="https:") throw new Error(`${key} must use HTTPS.`);
+      if(key.endsWith("Image")&&!(url.hostname==="images.unsplash.com"||url.hostname.endsWith(".cloudinary.com"))) throw new Error(`${key} must use an Unsplash or Cloudinary image URL.`);
+    }
+    if (key==="heroCtaHref" && setting && (!setting.startsWith("/") || setting.startsWith("//"))) throw new Error("Hero CTA destination must be a site path.");
+    if (key==="campaignCtaHref" && setting && (!setting.startsWith("/") || setting.startsWith("//"))) throw new Error("Campaign CTA destination must be a site path.");
+    if (key==="contactEmail" && setting && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(setting)) throw new Error("Enter a valid contact email.");
+    if (["deliveryFee","freeDeliveryThreshold"].includes(key) && setting && !/^\d+$/.test(setting)) throw new Error(`${key} must be a non-negative whole number.`);
+    return {key,value:setting};
+  });
+  if (!data.length) throw new Error("No recognized settings were submitted.");
+  await db.$transaction(async tx=>{
+    for (const setting of data) await tx.siteSetting.upsert({where:{key:setting.key},create:setting,update:{value:setting.value}});
+    await audit(tx,"updated","Settings","storefront",`Updated ${data.length} storefront settings`);
+  });
+  revalidatePath("/admin");
+  revalidatePath("/");
+  revalidatePath("/shop");
+}
+
+export async function subscribe(form:FormData) {
+  const email = text(form,"email",254).toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !form.has("consent")) throw new Error("Enter a valid email address and confirm consent.");
+  const unsubscribeToken=randomBytes(32).toString("hex");
+  const unsubscribeTokenHash=createHash("sha256").update(unsubscribeToken).digest("hex");
+  await db.$transaction(async tx=>{
+    await tx.newsletterSubscriber.upsert({
+      where:{email},
+      create:{email,consent:true,unsubscribeTokenHash},
+      update:{consent:true,active:true,subscribedAt:new Date(),unsubscribedAt:null,unsubscribeTokenHash}
+    });
+    await tx.activityLog.create({data:{actor:"Storefront visitor",action:"subscribed","module":"Newsletter",details:"Newsletter consent recorded"}});
+  });
+  revalidatePath("/admin");
+  redirect(`/?newsletter=subscribed&unsubscribe=${unsubscribeToken}#newsletter`);
+}
+
+export async function unsubscribe(form:FormData) {
+  const token=text(form,"token",128);
+  if(!/^[a-f0-9]{64}$/.test(token)) throw new Error("Invalid unsubscribe token.");
+  const unsubscribeTokenHash=createHash("sha256").update(token).digest("hex");
+  await db.$transaction(async tx=>{
+    const subscriber=await tx.newsletterSubscriber.findUnique({where:{unsubscribeTokenHash}});
+    if(!subscriber) throw new Error("This unsubscribe link is not valid.");
+    if(subscriber.active) await tx.newsletterSubscriber.update({where:{id:subscriber.id},data:{active:false,unsubscribedAt:new Date()}});
+    await tx.activityLog.create({data:{actor:"Subscriber",action:"unsubscribed","module":"Newsletter",details:"Subscriber preference updated"}});
+  });
+  revalidatePath("/admin");
+  redirect("/?newsletter=unsubscribed#newsletter");
 }

@@ -8,7 +8,10 @@ export async function POST(req:Request) {
     // Never trust the callback alone: confirm with Safaricom.
     if (order && !order.paid && String((await stkQuery(cb.CheckoutRequestID)).ResultCode) === "0") {
       const receipt = cb.CallbackMetadata?.Item?.find((i:{Name:string})=>i.Name==="MpesaReceiptNumber")?.Value;
-      await db.order.update({where:{id:order.id},data:{paid:true,reference:receipt?String(receipt):null}});
+      await db.$transaction(async tx=>{
+        const updated=await tx.order.updateMany({where:{id:order.id,paid:false},data:{paid:true,reference:receipt?String(receipt):null}});
+        if(updated.count) await tx.activityLog.create({data:{actor:"M-Pesa callback",action:"payment verified",module:"Order",recordId:order.id,details:`Verified payment${receipt?` receipt ${String(receipt)}`:""}`}});
+      });
     }
   }
   return Response.json({ResultCode:0,ResultDesc:"Accepted"});

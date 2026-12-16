@@ -9,7 +9,7 @@ const SearchIcon = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentCol
 const BagIcon = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M5 8h14l-1 12H6L5 8Z"/><path d="M9 9V6a3 3 0 0 1 6 0v3"/></svg>;
 const HeartIcon = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg>;
 
-export function Header() {
+export function Header({announcement}:{announcement?:string}) {
   const {items,set} = useCart();
   const count = Object.values(items).reduce((a,b)=>a+b.qty,0);
   const [menu,setMenu] = useState(false);
@@ -25,7 +25,7 @@ export function Header() {
     return () => window.removeEventListener("glamify-wishlist",sync);
   },[]);
   return <>
-    <p className="announcement">YOUR BEAUTY ESSENTIALS, DELIVERED TO YOUR DOOR <span>|</span> FREE DELIVERY ON ORDERS ABOVE KES 5,000</p>
+    <p className="announcement">{announcement||"YOUR BEAUTY ESSENTIALS, DELIVERED TO YOUR DOOR | FREE DELIVERY ON ORDERS ABOVE KES 5,000"}</p>
     <header className="site-header">
       <div className="header-inner">
         <button className="menu-toggle" onClick={()=>setMenu(true)} aria-label="Open menu"><span/><span/><span/></button>

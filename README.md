@@ -9,7 +9,12 @@ Needs Node 22.18+ and PostgreSQL.
 ## Deploy (Vercel)
 Add the same variables, use a managed PostgreSQL, and run `npx prisma migrate deploy` against it. M-Pesa callbacks need a public https `SITE_URL`. Test in the Daraja sandbox first; for a Till number change TransactionType and PartyB in `lib/mpesa.ts`.
 
-Unpaid orders hold stock until you cancel them in Admin. Delivery is KES 300 below KES 5,000 (`lib/products.ts`). Add rate limiting on checkout and admin sign-in before launch.
+Unpaid orders hold stock until you cancel them in Admin. The default delivery charge is KES 300 below KES 5,000; both values can be updated in Admin. Add rate limiting on checkout and admin sign-in before launch.
+
+## Admin
+The `/admin` dashboard uses the configured `ADMIN_PASSWORD` and `SESSION_SECRET`. The database-backed admin includes sales and order summaries, product editing, threshold-based inventory alerts and adjustments, order status history, derived customer and payment views, homepage/contact/delivery settings, newsletter consent and unsubscribe management, CSV exports, and an activity log.
+
+Apply the new migration to the target database with `npx prisma migrate deploy` before serving the updated app. Follow your normal backup and migration process before applying it to production.
 
 ## Not included
-Customer accounts, wishlist, reviews, coupons, email and WhatsApp API notifications, image upload, category/content management, reports and CSV export, policy pages, sitemap and structured data.
+Multi-user admin accounts and role permissions, standalone category/brand records, reviews, coupon/refund processing, a managed journal CMS, admin notification preferences, email campaign delivery, image uploads, policy pages, sitemap and structured data.

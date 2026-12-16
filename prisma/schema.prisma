@@ -115,3 +115,45 @@ model ActivityLog {
 
   @@index([createdAt])
 }
+
+model LegalDocument {
+  id          String                 @id @default(cuid())
+  title       String
+  slug        String                 @unique
+  content     String                 @db.Text
+  status      String                 @default("draft")
+  version     Int                    @default(1)
+  publishedAt DateTime?
+  createdAt   DateTime               @default(now())
+  updatedAt   DateTime               @updatedAt
+  revisions   LegalDocumentRevision[]
+
+  @@index([status, updatedAt])
+}
+
+model LegalDocumentRevision {
+  id         String        @id @default(cuid())
+  documentId String
+  document   LegalDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  version    Int
+  content    String        @db.Text
+  title      String
+  editedBy   String
+  createdAt  DateTime      @default(now())
+
+  @@index([documentId, createdAt])
+}
+
+model CookieConsent {
+  id                 String   @id @default(cuid())
+  consentIdentifier  String
+  necessary          Boolean  @default(true)
+  analytics          Boolean  @default(false)
+  functional         Boolean  @default(false)
+  marketing          Boolean  @default(false)
+  consentVersion     String   @default("1")
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@index([consentIdentifier, updatedAt])
+}

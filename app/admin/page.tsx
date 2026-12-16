@@ -3,7 +3,9 @@ import { db } from "@/lib/db";
 import { isAdmin } from "@/lib/auth";
 import { kes } from "@/lib/products";
 import { AdminNavigation } from "@/components/admin-navigation";
-import { adjustInventory, login, saveProduct, saveSettings, setSubscriberStatus, updateOrder, updateProductStatus } from "./actions";
+import { adjustInventory, login, restorePolicyRevision, savePolicy, saveProduct, saveSettings, setSubscriberStatus, updateOrder, updateProductStatus } from "./actions";
+import { PolicyEditor } from "@/components/policy-editor";
+import { legalDrafts } from "@/lib/legal-drafts";
 import type { Product } from "@prisma/client";
 
 export const dynamic = "force-dynamic";
@@ -175,6 +177,7 @@ async function HomepageView() {
     ["announcement","Announcement bar","text"],["heroEyebrow","Hero eyebrow","text"],["heroTitle","Hero headline (use a new line for the second line)","textarea"],["heroDescription","Hero description","textarea"],
     ["heroImage","Hero image URL (HTTPS)","url"],["heroCtaText","Hero button label","text"],["heroCtaHref","Hero button destination","text"],
     ["campaignTitle","Campaign headline (use a new line for the second line)","textarea"],["campaignDescription","Campaign description","textarea"],["campaignImage","Campaign image URL (HTTPS)","url"],["campaignCtaText","Campaign button label","text"],["campaignCtaHref","Campaign button destination","text"],
+    ["shopBannerActive","Enable Shop promotion (true or false)","text"],["shopBannerTitle","Shop banner headline","textarea"],["shopBannerDescription","Shop banner description","textarea"],["shopBannerImage","Shop banner image URL (HTTPS)","url"],["shopBannerCta","Shop banner button label","text"],["shopBannerHref","Shop banner destination","text"],
     ["brandStory","Brand introduction","textarea"],["brandStoryImage","Brand story image URL (HTTPS)","url"],["contactEmail","Store contact email","email"],["contactPhone","Store contact phone","text"],
     ["whatsapp","WhatsApp URL","url"],["instagram","Instagram URL","url"],["facebook","Facebook URL","url"],["tiktok","TikTok URL","url"],
     ["deliveryFee","Delivery fee (KES)","number"],["freeDeliveryThreshold","Free delivery threshold (KES)","number"]
@@ -212,7 +215,21 @@ async function ActivityView() {
   return <><PageTitle eyebrow="ACCOUNTABILITY" title="Activity log" description="Administrative changes recorded by the current administrator session."/><section className="admin-panel"><div className="admin-panel-heading"><div><p>AUDIT TRAIL</p><h2>Recent activity</h2></div></div>{logs.length?<div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Administrator</th><th>Action</th><th>Module</th><th>Record</th><th>Details</th><th>Date</th></tr></thead><tbody>{logs.map(log=><tr key={log.id}><td>{log.actor}</td><td>{log.action}</td><td>{log.module}</td><td>{log.recordId||"—"}</td><td>{log.details||"—"}</td><td>{date(log.createdAt)}</td></tr>)}</tbody></table></div>:<Empty>No activity has been logged yet.</Empty>}</section></>;
 }
 
-const views:Record<string,string>={overview:"Dashboard",orders:"Orders",products:"Products",inventory:"Inventory",customers:"Customers",payments:"Payments",catalog:"Categories & brands",homepage:"Homepage management",newsletter:"Newsletter",reports:"Reports & analytics",activity:"Activity log"};
+async function LegalPoliciesView(q:string) {
+  await db.$transaction(async tx=>{
+    for(const draft of legalDrafts){
+      const exists=await tx.legalDocument.findUnique({where:{slug:draft.slug}});
+      if(!exists) await tx.legalDocument.create({data:{slug:draft.slug,title:draft.title,content:draft.content,status:"published",version:1,publishedAt:new Date()}});
+    }
+  });
+  const documents=await db.legalDocument.findMany({where:q?{OR:[{title:{contains:q,mode:"insensitive"}},{slug:{contains:q,mode:"insensitive"}}]}:{},orderBy:{title:"asc"}});
+  const consents=await db.cookieConsent.findMany({orderBy:{createdAt:"desc"},take:50});
+  const selected=documents.find(document=>document.slug===q)||documents[0];
+  const revisions=selected?await db.legalDocumentRevision.findMany({where:{documentId:selected.id},orderBy:{createdAt:"desc"},take:20}):[];
+  return <><PageTitle eyebrow="COMPLIANCE" title="Legal & Policies" description="Draft, publish and version the customer-facing legal documents."/><form className="admin-search" action="/admin"><input name="q" defaultValue={q} placeholder="Search policy title or slug"/><input type="hidden" name="view" value="legal"/><button>Search</button></form><div className="legal-admin-layout"><aside className="admin-panel legal-admin-list"><div className="admin-panel-heading"><div><p>DOCUMENTS</p><h2>{documents.length} policies</h2></div></div>{documents.map(document=><a className={selected?.id===document.id?"is-active":""} key={document.id} href={`/admin?view=legal&q=${encodeURIComponent(document.title)}`}><span><strong>{document.title}</strong><small>Version {document.version} · {document.status}</small></span><b>→</b></a>)}</aside><section className="admin-panel legal-admin-editor">{selected?<><div className="admin-panel-heading"><div><p>POLICY EDITOR</p><h2>{selected.title}</h2></div><a className="admin-secondary" href={`/${selected.slug}`} target="_blank">Preview policy</a></div><form action={savePolicy}><input type="hidden" name="slug" value={selected.slug}/><label>Policy title<input className="field" name="title" defaultValue={selected.title} required/></label><label>Status<select className="field" name="status" defaultValue={selected.status==="published"?"published":"draft"}><option value="draft">Save draft / unpublished</option><option value="published">Published</option></select></label><PolicyEditor defaultValue={selected.content}/><div className="legal-admin-actions"><button className="admin-primary">Save policy</button><small>Last modified {date(selected.updatedAt)} · Review with a qualified Kenyan legal professional before publication.</small></div></form>{revisions.length>0&&<div className="policy-revisions"><h3>Version history</h3>{revisions.map(revision=><div key={revision.id}><span><strong>Version {revision.version}</strong><small>{revision.editedBy} · {date(revision.createdAt)}</small></span><form action={restorePolicyRevision}><input type="hidden" name="revisionId" value={revision.id}/><button className="admin-secondary">Restore</button></form></div>)}</div>}</>:<Empty>Select a policy to edit.</Empty>}</section></div><section className="admin-panel"><div className="admin-panel-heading"><div><p>CONSENT RECORDS</p><h2>Recent cookie choices</h2></div></div>{consents.length?<div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Identifier</th><th>Essential</th><th>Analytics</th><th>Functional</th><th>Marketing</th><th>Version</th><th>Date</th></tr></thead><tbody>{consents.map(consent=><tr key={consent.id}><td><small>{consent.consentIdentifier.slice(0,12)}…</small></td><td>On</td><td>{consent.analytics?"On":"Off"}</td><td>{consent.functional?"On":"Off"}</td><td>{consent.marketing?"On":"Off"}</td><td>{consent.consentVersion}</td><td>{date(consent.createdAt)}</td></tr>)}</tbody></table></div>:<Empty>No consent choices have been recorded.</Empty>}</section></>;
+}
+
+const views:Record<string,string>={overview:"Dashboard",orders:"Orders",products:"Products",inventory:"Inventory",customers:"Customers",payments:"Payments",catalog:"Categories & brands",homepage:"Homepage management",newsletter:"Newsletter",legal:"Legal & Policies",reports:"Reports & analytics",activity:"Activity log"};
 type SearchParams={view?:string;q?:string;login?:string};
 export default async function Admin({searchParams}:{searchParams:Promise<SearchParams>}) {
   const {view="overview",q="",login:loginState}=await searchParams;
@@ -220,7 +237,7 @@ export default async function Admin({searchParams}:{searchParams:Promise<SearchP
   const viewComponent:Record<string,()=>Promise<React.ReactNode>>={
     overview:()=>Dashboard(),orders:()=>OrdersView(q),products:()=>ProductsView(q),inventory:()=>InventoryView(q),
     customers:()=>CustomersView(q),payments:()=>PaymentsView(),catalog:()=>CatalogView(),homepage:()=>HomepageView(),
-    newsletter:()=>NewsletterView(),reports:()=>ReportsView(),activity:()=>ActivityView()
+    newsletter:()=>NewsletterView(),legal:()=>LegalPoliciesView(q),reports:()=>ReportsView(),activity:()=>ActivityView()
   };
   const content=await (viewComponent[view]??viewComponent.overview)();
   return <div className="admin-frame"><AdminNavigation/><div className="admin-workspace"><header className="admin-topbar"><div><span>GlamifyBeauty</span><b>/</b><strong>{views[view]??"Dashboard"}</strong></div><span>Store administration</span></header><main className="admin-main">{content}</main><footer className="admin-footer">GlamifyBeauty Administration <span>Store currency · KES</span></footer></div></div>;

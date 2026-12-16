@@ -78,6 +78,41 @@ export async function saveProduct(form:FormData) {
   revalidatePath("/shop");
 }
 
+export async function savePolicy(form:FormData){
+  await requireAdmin();
+  const slug=text(form,"slug",100);
+  const title=text(form,"title",180);
+  const content=text(form,"content",100000);
+  const status=text(form,"status",20);
+  if(!slug||!title||!content) throw new Error("Policy title and content are required.");
+  if(!["draft","published","unpublished"].includes(status)) throw new Error("Invalid policy status.");
+  await db.$transaction(async tx=>{
+    const current=await tx.legalDocument.findUnique({where:{slug}});
+    if(!current) throw new Error("Policy not found.");
+    await tx.legalDocumentRevision.create({data:{documentId:current.id,version:current.version,title:current.title,content:current.content,editedBy:"Administrator"}});
+    await tx.legalDocument.update({where:{slug},data:{title,content,status,version:{increment:1},publishedAt:status==="published"?new Date():current.publishedAt}});
+    await audit(tx,status==="published"? "published":"saved","Legal policy",slug,`${title} ${status==="published"?"published":"saved as draft"}`);
+  });
+  revalidatePath("/admin");
+  revalidatePath(`/${slug}`);
+}
+
+export async function restorePolicyRevision(form:FormData){
+  await requireAdmin();
+  const revisionId=text(form,"revisionId",100);
+  if(!revisionId) throw new Error("Revision is required.");
+  await db.$transaction(async tx=>{
+    const revision=await tx.legalDocumentRevision.findUnique({where:{id:revisionId}});
+    if(!revision) throw new Error("Revision not found.");
+    const current=await tx.legalDocument.findUnique({where:{id:revision.documentId}});
+    if(!current) throw new Error("Policy not found.");
+    await tx.legalDocumentRevision.create({data:{documentId:current.id,version:current.version,title:current.title,content:current.content,editedBy:"Administrator"}});
+    await tx.legalDocument.update({where:{id:current.id},data:{title:revision.title,content:revision.content,version:{increment:1}}});
+    await audit(tx,"restored","Legal policy",current.slug,`Restored policy version ${revision.version}`);
+  });
+  revalidatePath("/admin");
+}
+
 export async function updateProductStatus(form:FormData) {
   await requireAdmin();
   const slug = text(form,"slug",180);
@@ -173,6 +208,7 @@ export async function updateOrder(form:FormData) {
 const editableSettings = new Set([
   "announcement","heroEyebrow","heroTitle","heroDescription","heroImage","heroCtaText","heroCtaHref",
   "campaignTitle","campaignDescription","campaignImage","campaignCtaText","campaignCtaHref",
+  "shopBannerActive","shopBannerTitle","shopBannerDescription","shopBannerImage","shopBannerCta","shopBannerHref",
   "brandStory","brandStoryImage","contactEmail","contactPhone",
   "whatsapp","instagram","facebook","tiktok","deliveryFee","freeDeliveryThreshold"
 ]);
@@ -188,6 +224,8 @@ export async function saveSettings(form:FormData) {
     }
     if (key==="heroCtaHref" && setting && (!setting.startsWith("/") || setting.startsWith("//"))) throw new Error("Hero CTA destination must be a site path.");
     if (key==="campaignCtaHref" && setting && (!setting.startsWith("/") || setting.startsWith("//"))) throw new Error("Campaign CTA destination must be a site path.");
+    if (key==="shopBannerHref" && setting && (!setting.startsWith("/") || setting.startsWith("//"))) throw new Error("Shop banner destination must be a site path.");
+    if (key==="shopBannerActive" && setting && !["true","false"].includes(setting.toLowerCase())) throw new Error("Shop banner active setting must be true or false.");
     if (key==="contactEmail" && setting && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(setting)) throw new Error("Enter a valid contact email.");
     if (["deliveryFee","freeDeliveryThreshold"].includes(key) && setting && !/^\d+$/.test(setting)) throw new Error(`${key} must be a non-negative whole number.`);
     return {key,value:setting};

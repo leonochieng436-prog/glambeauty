@@ -8,6 +8,7 @@ const groups = [
   {label:"Overview",items:[["overview","Dashboard","DB"]]},
   {label:"Store",items:[["orders","Orders","OR"],["products","Products","PR"],["inventory","Inventory","IN"],["customers","Customers","CU"],["payments","Payments","PM"],["catalog","Categories & brands","CA"]]},
   {label:"Marketing",items:[["homepage","Homepage management","HP"],["newsletter","Newsletter","NL"]]},
+  {label:"Compliance",items:[["legal","Legal & Policies","LG"]]},
   {label:"Insights",items:[["reports","Reports & analytics","RA"],["activity","Activity log","AL"]]}
 ];
 

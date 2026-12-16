@@ -5,6 +5,8 @@ import { kes } from "@/lib/products";
 import { AdminNavigation } from "@/components/admin-navigation";
 import { adjustInventory, login, restorePolicyRevision, savePolicy, saveProduct, saveSettings, setSubscriberStatus, updateOrder, updateProductStatus } from "./actions";
 import { PolicyEditor } from "@/components/policy-editor";
+import { ProductImageInput } from "@/components/product-image-input";
+import { ProductCsvImport } from "@/components/product-csv-import";
 import { legalDrafts } from "@/lib/legal-drafts";
 import type { Product } from "@prisma/client";
 
@@ -21,12 +23,13 @@ function ProductForm({product}:{product?:Product}) {
     ["brand","Brand","text"],["category","Category","text"],["price","Selling price (KES)","number"],
     ["was","Previous price (KES)","number"],["costPrice","Cost price (KES)","number"],
     ["stock","Stock quantity","number"],["lowStockThreshold","Low-stock threshold","number"],
-    ["image","Image URL (HTTPS)","url"],["about","Short description","textarea"],["use","How to use","textarea"]
+    ["about","Short description","textarea"],["use","How to use","textarea"]
   ];
   return <form action={saveProduct} className="admin-form-grid">
     {fields.map(([key,label,type])=><label key={key} className={key==="about"||key==="use"?"admin-wide":""}>{label}
       {type==="textarea"?<textarea className="field" name={key} rows={3} defaultValue={product?.[key]?.toString()??""}/>:<input className="field" name={key} type={type} min={type==="number"?"0":undefined} defaultValue={product?.[key]===null ? "" : product?.[key]?.toString() ?? ""} readOnly={!!product&&key==="slug"} required={["name","brand","category","price","stock"].includes(key)}/>}
     </label>)}
+    <ProductImageInput image={product?.image}/>
     <div className="admin-checks admin-wide">
       <label><input type="checkbox" name="best" defaultChecked={product?.best}/> Bestseller</label>
       <label><input type="checkbox" name="isNew" defaultChecked={product?.isNew}/> New arrival</label>
@@ -104,11 +107,13 @@ async function ProductsView(q:string) {
   return <>
     <PageTitle eyebrow="CATALOG" title="Products" description="Manage product information, prices, merchandising and publication."/>
     <section className="admin-panel"><div className="admin-panel-heading"><div><p>PRODUCT CATALOG</p><h2>{products.length} products</h2></div><a href="#create-product" className="admin-primary">Add a product +</a></div>
+      <div className="admin-product-tools"><a className="admin-secondary" href="/admin/export?entity=products">Export products CSV ↓</a></div>
       <form className="admin-search"><input name="q" defaultValue={q} placeholder="Search product, brand or SKU"/><input type="hidden" name="view" value="products"/><button>Search</button></form>
       {products.length ? <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Product</th><th>SKU / Category</th><th>Price</th><th>Stock</th><th>Flags</th><th>State</th></tr></thead><tbody>
         {products.map(product=><tr key={product.slug}><td><strong>{product.name}</strong><small>{product.brand}</small><details className="admin-row-edit"><summary>Edit details</summary><ProductForm product={product}/></details></td><td>{product.sku||"—"}<small>{product.category}</small></td><td>{money(product.price)}{product.was&&<small>Was {money(product.was)}</small>}</td><td>{product.stock}<small>Alert at {product.lowStockThreshold}</small></td><td>{product.best&&<span className="admin-badge badge-good">Bestseller</span>} {product.isNew&&<span className="admin-badge">New</span>}</td><td><form action={updateProductStatus}><input type="hidden" name="slug" value={product.slug}/><input type="hidden" name="active" value={String(!product.active)}/><button className={`admin-status ${product.active?"status-live":"status-off"}`}>{product.active?"Published · unpublish":"Draft · publish"}</button></form></td></tr>)}
       </tbody></table></div> : <Empty>No products match this search.</Empty>}
     </section>
+    <ProductCsvImport/>
     <section id="create-product" className="admin-panel"><div className="admin-panel-heading"><div><p>NEW LISTING</p><h2>Create a product</h2></div></div><ProductForm/></section>
   </>;
 }

@@ -12,9 +12,11 @@ Add the same variables, use a managed PostgreSQL, and run `npx prisma migrate de
 Unpaid orders hold stock until you cancel them in Admin. The default delivery charge is KES 300 below KES 5,000; both values can be updated in Admin. Add rate limiting on checkout and admin sign-in before launch.
 
 ## Admin
-The `/admin` dashboard uses the configured `ADMIN_PASSWORD` and `SESSION_SECRET`. The database-backed admin includes sales and order summaries, product editing, threshold-based inventory alerts and adjustments, order status history, derived customer and payment views, homepage/contact/delivery settings, newsletter consent and unsubscribe management, CSV exports, and an activity log.
+The `/admin` dashboard uses the configured `ADMIN_PASSWORD` and `SESSION_SECRET`. The database-backed admin includes sales and order summaries, product editing, threshold-based inventory alerts and adjustments, order status history, derived customer and payment views, homepage/contact/delivery settings, newsletter consent and unsubscribe management, CSV product import/export, and an activity log.
+
+Product images can be uploaded as JPEG, PNG or WebP (up to 3 MB). Uploaded files are stored in PostgreSQL so they persist on Vercel; account for database storage and backups as your image library grows. Product imports accept CSV files up to 2 MB and 500 rows. Use **Download CSV template** in Admin → Products for the supported column names. Imports update an existing product when its slug matches, create otherwise, and report invalid rows without hiding successful imports.
 
 Apply the new migration to the target database with `npx prisma migrate deploy` before serving the updated app. Follow your normal backup and migration process before applying it to production.
 
 ## Not included
-Multi-user admin accounts and role permissions, standalone category/brand records, reviews, coupon/refund processing, a managed journal CMS, admin notification preferences, email campaign delivery, image uploads, policy pages, sitemap and structured data.
+Multi-user admin accounts and role permissions, standalone category/brand records, reviews, coupon/refund processing, a managed journal CMS, admin notification preferences, email campaign delivery, policy pages, sitemap and structured data.

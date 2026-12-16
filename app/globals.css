@@ -604,6 +604,18 @@ button { cursor:pointer; }
 .admin-form-grid .field,.admin-order-update .field,.admin-inventory-form .field,.admin-login-card .field { min-height:39px; padding:9px 10px; border-color:#ddd; font-size:11px; }
 .admin-form-grid textarea.field { min-height:90px; resize:vertical; }
 .admin-wide { grid-column:1/-1; }
+.admin-image-input { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:start; gap:10px; }
+.admin-image-input label,.admin-product-import label { display:grid; gap:6px; color:#555; font-size:10px; font-weight:700; }
+.admin-image-input .field,.admin-product-import .field { min-height:39px; padding:9px 10px; border:1px solid #ddd; font:inherit; font-size:11px; }
+.admin-image-input .admin-image-preview { width:80px; height:100px; border:1px solid #eee; background:#fff; object-fit:contain; }
+.admin-image-input>span { align-self:center; color:#666; font-size:10px; }
+.admin-product-tools { display:flex; justify-content:flex-end; margin-bottom:12px; }
+.admin-product-import>p { color:#666; font-size:10px; line-height:1.6; }
+.admin-product-import form { display:flex; align-items:flex-end; gap:12px; }
+.admin-product-import form label { min-width:0; flex:1; }
+.admin-product-import form button:disabled { opacity:.6; cursor:wait; }
+.admin-import-message { min-height:12px; }
+.admin-import-errors { max-height:220px; overflow:auto; margin:0; padding:12px 12px 12px 30px; border:1px solid #f1d8d8; background:#fffafa; color:#9c1c1c; font-size:10px; line-height:1.6; }
 .admin-checks { display:flex; flex-wrap:wrap; gap:18px; }
 .admin-checks label { display:flex; align-items:center; gap:7px; }
 .admin-order-list { border-top:1px solid #eee; }
@@ -658,6 +670,8 @@ button { cursor:pointer; }
   .admin-columns { grid-template-columns:1fr; gap:0; }
   .admin-panel { padding:14px; }
   .admin-form-grid { grid-template-columns:1fr 1fr; gap:10px; }
+  .admin-image-input { grid-template-columns:1fr; }
+  .admin-product-import form { align-items:stretch; flex-direction:column; }
   .admin-inventory-form { grid-template-columns:1fr; }
   .admin-order>summary { grid-template-columns:1fr auto; padding:10px 0; }
   .admin-order>summary span:nth-child(3),.admin-order>summary span:nth-child(4) { justify-self:start; }

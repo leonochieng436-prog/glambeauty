@@ -35,10 +35,14 @@ export async function saveProduct(form:FormData) {
   const slugInput = text(form,"slug",180);
   const slug = slugInput || name.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
   const image = text(form,"image",1000);
+  const imageUploadId = text(form,"imageUploadId",100);
   if (!name || !slug) throw new Error("Product name and slug are required.");
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) throw new Error("Slug may contain lowercase letters, numbers and single hyphens only.");
   if (!text(form,"brand",100) || !text(form,"category",80)) throw new Error("Product brand and category are required.");
-  if(image) {
+  if(image && !imageUploadId && image.startsWith("/api/product-images/")) {
+    if(!new RegExp(`^/api/product-images/${slug}(?:\\?v=[a-z0-9]+)?$`).test(image)) throw new Error("Uploaded image must belong to this product.");
+    if(!(await db.productImage.findUnique({where:{productSlug:slug},select:{productSlug:true}}))) throw new Error("Uploaded product image was not found.");
+  } else if(image && !imageUploadId) {
     let url:URL;
     try { url=new URL(image); } catch { throw new Error("Enter a valid product image URL."); }
     if(url.protocol!=="https:"||!(url.hostname==="images.unsplash.com"||url.hostname.endsWith(".cloudinary.com"))) throw new Error("Product images must come from Unsplash or Cloudinary over HTTPS.");
@@ -63,7 +67,20 @@ export async function saveProduct(form:FormData) {
   if (data.was!==null && data.was<=data.price) throw new Error("Previous price must be greater than the selling price.");
   await db.$transaction(async tx => {
     const previous=await tx.product.findUnique({where:{slug}});
-    const product=await tx.product.upsert({where:{slug},update:data,create:{slug,...data}});
+    const upload=imageUploadId?await tx.productImageUpload.findUnique({where:{id:imageUploadId}}):null;
+    if(imageUploadId&&(!upload||upload.createdAt.getTime()<Date.now()-24*60*60*1000)) throw new Error("Uploaded image expired. Please upload it again.");
+    const productData={...data,image:upload?`/api/product-images/${slug}?v=${upload.id}`:data.image};
+    const product=await tx.product.upsert({where:{slug},update:productData,create:{slug,...productData}});
+    if(upload) {
+      await tx.productImage.upsert({
+        where:{productSlug:slug},
+        create:{productSlug:slug,data:upload.data,mimeType:upload.mimeType},
+        update:{data:upload.data,mimeType:upload.mimeType}
+      });
+      await tx.productImageUpload.delete({where:{id:upload.id}});
+    } else if(!image.startsWith("/api/product-images/")) {
+      await tx.productImage.deleteMany({where:{productSlug:slug}});
+    }
     if ((!previous&&product.stock>0)||(previous&&previous.stock!==product.stock)) {
       await tx.inventoryMovement.create({data:{
         productSlug:slug,productName:product.name,previous:previous?.stock??0,

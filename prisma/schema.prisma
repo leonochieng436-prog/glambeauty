@@ -26,6 +26,22 @@ model Product {
   best              Boolean  @default(false)
   active            Boolean  @default(true)
   createdAt         DateTime @default(now())
+  uploadedImage     ProductImage?
+}
+
+model ProductImage {
+  productSlug String   @id
+  product     Product  @relation(fields: [productSlug], references: [slug], onDelete: Cascade)
+  data        Bytes
+  mimeType    String
+  updatedAt   DateTime @updatedAt
+}
+
+model ProductImageUpload {
+  id        String   @id @default(cuid())
+  data      Bytes
+  mimeType  String
+  createdAt DateTime @default(now())
 }
 
 model Order {

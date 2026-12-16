@@ -27,6 +27,19 @@ export async function GET(request:Request) {
       p.sku,p.name,p.category,p.brand,p.stock,p.lowStockThreshold,p.costPrice,p.costPrice===null?null:p.costPrice*p.stock
     ].map(csv).join(","))];
     filename="glamify-inventory.csv";
+  } else if(entity==="product-template") {
+    rows=["slug,sku,name,brand,category,price,was,costPrice,stock,lowStockThreshold,image,about,use,isNew,best,active"];
+    filename="glamify-products-template.csv";
+  } else if(entity==="products") {
+    const products=await db.product.findMany({orderBy:{name:"asc"}});
+    rows=[
+      "slug,sku,name,brand,category,price,was,costPrice,stock,lowStockThreshold,image,about,use,isNew,best,active",
+      ...products.map(p=>[
+        p.slug,p.sku,p.name,p.brand,p.category,p.price,p.was,p.costPrice,p.stock,p.lowStockThreshold,
+        p.image,p.about,p.use,p.isNew,p.best,p.active
+      ].map(csv).join(","))
+    ];
+    filename="glamify-products.csv";
   } else return new Response("Unsupported export",{status:400});
   return new Response(rows.join("\r\n"),{
     headers:{

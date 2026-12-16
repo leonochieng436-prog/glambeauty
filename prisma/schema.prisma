@@ -1,0 +1,51 @@
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+model Product {
+  slug     String  @id
+  name     String
+  brand    String
+  category String
+  price    Int
+  was      Int?
+  stock    Int
+  tone     String  @default("#B91C1C")
+  image    String?
+  about    String
+  use      String
+  isNew    Boolean @default(false)
+  best     Boolean @default(false)
+  active   Boolean @default(true)
+}
+model Order {
+  id         String      @id @default(cuid())
+  createdAt  DateTime    @default(now())
+  name       String
+  email      String
+  phone      String
+  county     String
+  town       String
+  address    String
+  notes      String
+  payment    String
+  delivery   Int
+  total      Int
+  status     String      @default("Pending")
+  paid       Boolean     @default(false)
+  reference  String?
+  checkoutId String?     @unique
+  items      OrderItem[]
+}
+model OrderItem {
+  id      Int    @id @default(autoincrement())
+  orderId String
+  order   Order  @relation(fields: [orderId], references: [id])
+  slug    String
+  name    String
+  price   Int
+  qty     Int
+}

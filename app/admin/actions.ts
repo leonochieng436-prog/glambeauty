@@ -18,6 +18,27 @@ const integer = (form:FormData,key:string,min=0) => {
 };
 const audit = (tx:Prisma.TransactionClient, action:string, module:string, recordId:string, details:string) =>
   tx.activityLog.create({data:{actor:"Admin",action,module,recordId,details}});
+function productGalleryImages(form:FormData, primaryImage:string) {
+  let parsed:unknown;
+  try {
+    parsed=JSON.parse(text(form,"galleryImages",16000) || "[]");
+  } catch {
+    throw new Error("Product gallery images are invalid.");
+  }
+  if (!Array.isArray(parsed) || parsed.some(image => typeof image !== "string")) {
+    throw new Error("Product gallery images are invalid.");
+  }
+  const images=Array.from(new Set(parsed.map(image => image.trim()).filter(Boolean))).filter(image => image!==primaryImage);
+  if (images.length>8) throw new Error("A product can have up to 8 additional gallery images.");
+  for (const image of images) {
+    let url:URL;
+    try { url=new URL(image); } catch { throw new Error("Gallery images must use valid HTTPS image URLs."); }
+    if (url.protocol!=="https:"||!(url.hostname==="images.unsplash.com"||url.hostname.endsWith(".cloudinary.com"))) {
+      throw new Error("Gallery images must come from Unsplash or Cloudinary over HTTPS.");
+    }
+  }
+  return images;
+}
 
 export async function login(form:FormData) {
   const valid = await signIn(text(form,"password",256));
@@ -35,6 +56,7 @@ export async function saveProduct(form:FormData) {
   const slugInput = text(form,"slug",180);
   const slug = slugInput || name.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
   const image = text(form,"image",1000);
+  const galleryImages = productGalleryImages(form,image);
   if (!name || !slug) throw new Error("Product name and slug are required.");
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) throw new Error("Slug may contain lowercase letters, numbers and single hyphens only.");
   if (!text(form,"brand",100) || !text(form,"category",80)) throw new Error("Product brand and category are required.");
@@ -52,6 +74,10 @@ export async function saveProduct(form:FormData) {
     category:text(form,"category",80),
     about:text(form,"about",2000),
     use:text(form,"use",2000),
+    ingredients:text(form,"ingredients",8000)||null,
+    size:text(form,"size",120)||null,
+    specifications:text(form,"specifications",5000)||null,
+    galleryImages,
     price:integer(form,"price",1),
     was:text(form,"was") ? integer(form,"was",1) : null,
     costPrice:text(form,"costPrice") ? integer(form,"costPrice") : null,
@@ -82,6 +108,7 @@ export async function saveProduct(form:FormData) {
   revalidatePath("/admin");
   revalidatePath("/");
   revalidatePath("/shop");
+  revalidatePath(`/product/${slug}`);
 }
 
 export async function savePolicy(form:FormData){

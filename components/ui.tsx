@@ -1,8 +1,10 @@
 "use client";
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useCart } from "./cart";
+import { useWishlist } from "./use-wishlist";
+import { ProductQuickView } from "./product-quick-view";
 import { kes, type Product } from "@/lib/products";
 
 const SearchIcon = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>;
@@ -93,21 +95,8 @@ export function Swatch({p,className=""}:{p:Product;className?:string}) {
 }
 export function Card({p}:{p:Product}) {
   const [quickView,setQuickView]=useState(false);
-  const [wishlisted,setWishlisted]=useState(false);
-  useEffect(()=>{
-    try { setWishlisted(Boolean(JSON.parse(localStorage.getItem("glamify-wishlist")||"{}")[p.slug])); } catch {}
-  },[p.slug]);
-  const toggleWishlist=() => {
-    try {
-      const key="glamify-wishlist";
-      const data=JSON.parse(localStorage.getItem(key)||"{}");
-      data[p.slug]=!data[p.slug];
-      if(!data[p.slug]) delete data[p.slug];
-      localStorage.setItem(key,JSON.stringify(data));
-      setWishlisted(Boolean(data[p.slug]));
-      window.dispatchEvent(new Event("glamify-wishlist"));
-    } catch {}
-  };
+  const {wishlisted,toggle:toggleWishlist}=useWishlist(p.slug);
+  const closeQuickView=useCallback(()=>setQuickView(false),[]);
   const validDiscount=Boolean(p.was&&p.was>p.price);
   const badge=validDiscount?`−${Math.round((1-p.price/p.was!)*100)}%`:p.isNew?"New":p.best?"Bestseller":null;
   return <article className="product-card">
@@ -118,7 +107,7 @@ export function Card({p}:{p:Product}) {
         <Swatch p={p}/>
       </Link>
       <button type="button" className={`wishlist-button${wishlisted?" is-active":""}`} aria-label={`${wishlisted?"Remove":"Add"} ${p.name} ${wishlisted?"from":"to"} wishlist`} onClick={toggleWishlist} aria-pressed={wishlisted}><HeartIcon/></button>
-      {p.stock>0&&<button type="button" className="quick-view-button" onClick={()=>setQuickView(true)}>Quick view</button>}
+      {p.stock>0&&<button type="button" className="quick-view-button" aria-haspopup="dialog" aria-expanded={quickView} onClick={()=>setQuickView(true)}>Quick view</button>}
     </div>
     <div className="product-information">
       <Link href={`/product/${p.slug}`} className="product-information-link">
@@ -129,21 +118,7 @@ export function Card({p}:{p:Product}) {
       {p.stock<=0?<p className="product-stock is-out">Currently unavailable</p>:p.stock<=5?<p className="product-stock is-low">Only {p.stock} left</p>:<p className="product-stock">In stock</p>}
       <div className="quick-add"><AddButton p={p}/></div>
     </div>
-    {quickView&&<div className="quick-view-backdrop" role="presentation" onMouseDown={()=>setQuickView(false)}>
-      <section className="quick-view-modal" role="dialog" aria-modal="true" aria-label={`Quick view ${p.name}`} onMouseDown={event=>event.stopPropagation()}>
-        <button type="button" className="quick-view-close" onClick={()=>setQuickView(false)} aria-label="Close quick view">×</button>
-        <div className="quick-view-image"><Swatch p={p}/></div>
-        <div className="quick-view-copy">
-          <p className="product-brand">{p.brand}</p>
-          <h2>{p.name}</h2>
-          <div className="product-price"><strong>{kes(p.price)}</strong>{p.was&&<s>{kes(p.was)}</s>}</div>
-          <p>{p.about}</p>
-          <p className={`product-stock${p.stock<=5?" is-low":""}`}>{p.stock>0?"In stock":"Out of stock"}</p>
-          <div className="quick-add"><AddButton p={p}/></div>
-          <Link href={`/product/${p.slug}`} className="text-link">View full details <span>→</span></Link>
-        </div>
-      </section>
-    </div>}
+    {quickView&&<ProductQuickView product={p} onClose={closeQuickView}/>}
   </article>;
 }
 export const Grid = ({list}:{list:Product[]}) => <div className="product-grid">{list.map(p=><Card key={p.slug} p={p}/>)}</div>;

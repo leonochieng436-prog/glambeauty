@@ -18,6 +18,10 @@ type ImportedProduct = {
   image: string | null;
   about: string;
   use: string;
+  ingredients?: string | null;
+  size?: string | null;
+  specifications?: string | null;
+  galleryImages?: string[];
   isNew: boolean;
   best: boolean;
   active: boolean;
@@ -27,7 +31,8 @@ type ImportedProduct = {
 const maxFileSize = 2 * 1024 * 1024;
 const allowedHeaders = new Set([
   "slug", "sku", "name", "brand", "category", "price", "was", "costprice",
-  "stock", "lowstockthreshold", "image", "about", "use", "isnew", "best", "active"
+  "stock", "lowstockthreshold", "image", "about", "use", "ingredients", "size",
+  "specifications", "galleryimages", "isnew", "best", "active"
 ]);
 
 function parseCsv(input: string): CsvRecord[] {
@@ -131,6 +136,12 @@ function validateImage(value: string, slug: string): string | null {
 
 function validateRow(record: CsvRecord, headers: Map<string, number>): ImportedProduct {
   const value = (key: string) => record.cells[headers.get(key)!]?.trim() ?? "";
+  const optionalText = (key: string, maximum: number) => {
+    if (!headers.has(key)) return undefined;
+    const content=value(key);
+    if (content.length>maximum) throw new Error(`${key} must be ${maximum} characters or fewer.`);
+    return content||null;
+  };
   const name = value("name");
   const brand = value("brand");
   const category = value("category");
@@ -152,6 +163,22 @@ function validateRow(record: CsvRecord, headers: Map<string, number>): ImportedP
   const use = value("use");
   if (about.length > 2000 || use.length > 2000) throw new Error("Descriptions must be 2,000 characters or fewer.");
 
+  let galleryImages: string[] | undefined;
+  if (headers.has("galleryimages")) {
+    try {
+      const parsed: unknown=JSON.parse(value("galleryimages")||"[]");
+      if (!Array.isArray(parsed)||!parsed.every((image):image is string=>typeof image==="string")) throw new Error();
+      galleryImages=Array.from(new Set(parsed.map(image=>image.trim()).filter(Boolean)));
+    } catch {
+      throw new Error("Gallery images must be a JSON array of image URLs.");
+    }
+    if (galleryImages.length>8) throw new Error("A product can have up to 8 additional gallery images.");
+    galleryImages=galleryImages.map(image=>{
+      const valid=validateImage(image,slug);
+      if (!valid||valid.startsWith("/api/product-images/")) throw new Error("Gallery images must use HTTPS URLs from Unsplash or Cloudinary.");
+      return valid;
+    });
+  }
   return {
     slug, sku, name, brand, category, price, was,
     costPrice: parseOptionalInteger(value("costprice"), "Cost price"),
@@ -159,6 +186,10 @@ function validateRow(record: CsvRecord, headers: Map<string, number>): ImportedP
     lowStockThreshold: value("lowstockthreshold") ? parseInteger(value("lowstockthreshold"), "Low-stock threshold", 0) : 5,
     image: validateImage(value("image"), slug),
     about, use,
+    ...(headers.has("ingredients")?{ingredients:optionalText("ingredients",8000)??null}:{}),
+    ...(headers.has("size")?{size:optionalText("size",120)??null}:{}),
+    ...(headers.has("specifications")?{specifications:optionalText("specifications",5000)??null}:{}),
+    ...(galleryImages!==undefined?{galleryImages}:{}),
     isNew: parseBoolean(value("isnew"), "New arrival", false),
     best: parseBoolean(value("best"), "Bestseller", false),
     active: parseBoolean(value("active"), "Published", true),
@@ -239,12 +270,18 @@ export async function POST(request: Request) {
             slug: product.slug, sku: product.sku, name: product.name, brand: product.brand, category: product.category,
             price: product.price, was: product.was, costPrice: product.costPrice, stock: product.stock,
             lowStockThreshold: product.lowStockThreshold, image: product.image, about: product.about, use: product.use,
+            ingredients: product.ingredients ?? null, size: product.size ?? null,
+            specifications: product.specifications ?? null, galleryImages: product.galleryImages ?? [],
             isNew: product.isNew, best: product.best, active: product.active
           },
           update: {
             sku: product.sku, name: product.name, brand: product.brand, category: product.category,
             price: product.price, was: product.was, costPrice: product.costPrice, stock: product.stock,
             lowStockThreshold: product.lowStockThreshold, image: product.image, about: product.about, use: product.use,
+            ...(product.ingredients !== undefined ? { ingredients: product.ingredients } : {}),
+            ...(product.size !== undefined ? { size: product.size } : {}),
+            ...(product.specifications !== undefined ? { specifications: product.specifications } : {}),
+            ...(product.galleryImages !== undefined ? { galleryImages: product.galleryImages } : {}),
             isNew: product.isNew, best: product.best, active: product.active
           }
         });

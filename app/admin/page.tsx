@@ -6,6 +6,7 @@ import { AdminNavigation } from "@/components/admin-navigation";
 import { adjustInventory, login, restorePolicyRevision, savePolicy, saveProduct, saveSettings, setSubscriberStatus, updateOrder, updateProductStatus } from "./actions";
 import { PolicyEditor } from "@/components/policy-editor";
 import { CloudinaryImageInput } from "@/components/cloudinary-image-input";
+import { ProductGalleryInput } from "@/components/product-gallery-input";
 import { ProductCsvImport } from "@/components/product-csv-import";
 import { legalDrafts } from "@/lib/legal-drafts";
 import type { Product } from "@prisma/client";
@@ -23,13 +24,16 @@ function ProductForm({product}:{product?:Product}) {
     ["brand","Brand","text"],["category","Category","text"],["price","Selling price (KES)","number"],
     ["was","Previous price (KES)","number"],["costPrice","Cost price (KES)","number"],
     ["stock","Stock quantity","number"],["lowStockThreshold","Low-stock threshold","number"],
-    ["about","Short description","textarea"],["use","How to use","textarea"]
+    ["about","Short description","textarea"],["use","How to use","textarea"],
+    ["ingredients","Ingredients (manufacturer-provided)","textarea"],["size","Size or volume","text"],
+    ["specifications","Product specifications","textarea"]
   ];
   return <form action={saveProduct} className="admin-form-grid">
-    {fields.map(([key,label,type])=><label key={key} className={key==="about"||key==="use"?"admin-wide":""}>{label}
+    {fields.map(([key,label,type])=><label key={key} className={["about","use","ingredients","specifications"].includes(key)?"admin-wide":""}>{label}
       {type==="textarea"?<textarea className="field" name={key} rows={3} defaultValue={product?.[key]?.toString()??""}/>:<input className="field" name={key} type={type} min={type==="number"?"0":undefined} defaultValue={product?.[key]===null ? "" : product?.[key]?.toString() ?? ""} readOnly={!!product&&key==="slug"} required={["name","brand","category","price","stock"].includes(key)}/>}
     </label>)}
     <CloudinaryImageInput name="image" label="Product image URL (HTTPS)" image={product?.image} folder="products"/>
+    <ProductGalleryInput images={product?.galleryImages ?? []}/>
     <div className="admin-checks admin-wide">
       <label><input type="checkbox" name="best" defaultChecked={product?.best}/> Bestseller</label>
       <label><input type="checkbox" name="isNew" defaultChecked={product?.isNew}/> New arrival</label>

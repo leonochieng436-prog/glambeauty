@@ -22,6 +22,10 @@ model Product {
   image             String?
   about             String
   use               String
+  ingredients       String?  @db.Text
+  size              String?
+  specifications    String?  @db.Text
+  galleryImages     String[] @default([])
   isNew             Boolean  @default(false)
   best              Boolean  @default(false)
   active            Boolean  @default(true)

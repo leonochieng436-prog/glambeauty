@@ -123,10 +123,29 @@ export default async function Home({searchParams}:{searchParams:Promise<{newslet
       <div className="brand-story-copy"><p className="eyebrow">THE GLAMIFY BEAUTY STORY</p><h2>More than beauty.<br/><em>It&apos;s your expression.</em></h2><p>{settings.brandStory||"At GlamifyBeauty, we believe beauty is personal. That’s why we bring together beauty and cosmetic essentials that help you express your individuality, enhance your routine and embrace your confidence."}</p><ul><li>Carefully selected products</li><li>Convenient shopping experience</li><li>Customer-focused service</li><li>Reliable delivery</li></ul><Link href="/shop" className="text-link">Discover GlamifyBeauty <span>→</span></Link></div>
     </section>
 
-    <section className="home-section journal-section">
-      <div className="section-heading section-heading-row"><div><p className="eyebrow">THE GLAMIFY BEAUTY JOURNAL</p><h2>A little beauty inspiration.</h2></div><Link href="/journal" className="text-link">Explore the journal <span>→</span></Link></div>
-      <div className="journal-grid">
-        {journalPosts.map((post)=><article key={post.slug}><Link href={`/journal/${post.slug}`} className="journal-image"><img src={post.image} alt={post.imageAlt} loading="lazy"/></Link><p className="eyebrow">{post.category}</p><h3><Link href={`/journal/${post.slug}`}>{post.title}</Link></h3><Link href={`/journal/${post.slug}`} className="text-link">Read more <span>→</span></Link></article>)}
+    <section className="home-section journal-section" aria-labelledby="journal-title">
+      <div className="journal-section-inner">
+        <div className="section-heading section-heading-row journal-section-heading">
+          <div>
+            <p className="eyebrow">THE GLAMIFY BEAUTY JOURNAL</p>
+            <h2 id="journal-title">A little beauty inspiration.</h2>
+            <p>Thoughtful skincare, makeup and beauty guides to help you find what feels right for your everyday routine.</p>
+          </div>
+          <Link href="/journal" className="journal-view-all">Explore the journal <span aria-hidden="true">→</span></Link>
+        </div>
+        <div className="journal-grid">
+          {journalPosts.map((post,index)=><article className="journal-card" key={post.slug}>
+            <Link href={`/journal/${post.slug}`} className="journal-card-image">
+              <Image src={post.image} alt={post.imageAlt} fill sizes="(max-width: 760px) 100vw, (max-width: 1100px) 50vw, 33vw"/>
+            </Link>
+            <div className="journal-card-content">
+              <div className="journal-card-meta"><span>{post.category}</span><span className="journal-card-index">{String(index+1).padStart(2,"0")} / {String(journalPosts.length).padStart(2,"0")}</span></div>
+              <h3><Link href={`/journal/${post.slug}`}>{post.title}</Link></h3>
+              <p>{post.description}</p>
+              <Link href={`/journal/${post.slug}`} className="journal-card-read">Read the story <span aria-hidden="true">→</span></Link>
+            </div>
+          </article>)}
+        </div>
       </div>
     </section>
 

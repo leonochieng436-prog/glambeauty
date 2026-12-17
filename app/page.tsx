@@ -4,11 +4,13 @@ import Image from "next/image";
 import Link from "next/link";
 import { Grid } from "@/components/ui";
 import { subscribe } from "@/app/admin/actions";
+import { journalPosts } from "@/lib/journal";
 
 const safeImage=(value:string|undefined,fallback:string) => {
   try { const url=new URL(value||""); return url.protocol==="https:"?url.toString():fallback; }
   catch { return fallback; }
 };
+const heroFallback="/images/Radiant%20Skincare%20Ritual%20on%20Red.png";
 const allowedCategoryImage=(value:string|null) => {
   if(!value) return false;
   try { const url=new URL(value); return url.protocol==="https:"&&(url.hostname==="images.unsplash.com"||url.hostname.endsWith(".cloudinary.com")); }
@@ -68,7 +70,7 @@ export default async function Home({searchParams}:{searchParams:Promise<{newslet
     };
   });
   return <>
-    <section className="hero" style={settings.heroImage?{backgroundImage:`linear-gradient(90deg,rgba(241,240,236,.45) 0%,rgba(241,240,236,.84) 30%,rgba(241,240,236,.9) 54%,rgba(241,240,236,.38) 100%),url("${safeImage(settings.heroImage,"https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=2000&q=90")}")`}:undefined}>
+    <section className="hero" style={{backgroundImage:`linear-gradient(90deg,rgba(241,240,236,.45) 0%,rgba(241,240,236,.84) 30%,rgba(241,240,236,.9) 54%,rgba(241,240,236,.38) 100%),url("${safeImage(settings.heroImage,heroFallback)}")`}}>
       <div className="hero-copy">
         <p className="eyebrow">{settings.heroEyebrow||"YOUR BEAUTY DESTINATION"}</p>
         <h1>{(settings.heroTitle||"Beauty that speaks.\nConfidence that shows.").split("\n").map((line,index)=><span key={index}>{index===1?<em>{line}</em>:line}{index===0&&<br/>}</span>)}</h1>
@@ -122,9 +124,9 @@ export default async function Home({searchParams}:{searchParams:Promise<{newslet
     </section>
 
     <section className="home-section journal-section">
-      <div className="section-heading section-heading-row"><div><p className="eyebrow">THE GLAMIFY BEAUTY JOURNAL</p><h2>A little beauty inspiration.</h2></div><Link href="/shop" className="text-link">Explore the journal <span>→</span></Link></div>
+      <div className="section-heading section-heading-row"><div><p className="eyebrow">THE GLAMIFY BEAUTY JOURNAL</p><h2>A little beauty inspiration.</h2></div><Link href="/journal" className="text-link">Explore the journal <span>→</span></Link></div>
       <div className="journal-grid">
-        {[["Skin confidence starts with a simple routine","Skincare guide","https://images.unsplash.com/photo-1571781926291-c477ebfd024b?auto=format&fit=crop&w=900&q=85"],["A modern approach to statement makeup","Makeup inspiration","https://images.unsplash.com/photo-1586495777744-4413f21062fa?auto=format&fit=crop&w=900&q=85"],["Everyday rituals for hair that feels alive","Haircare ritual","https://images.unsplash.com/photo-1527799820374-dcf8d9d4a388?auto=format&fit=crop&w=900&q=85"]].map(([title,tag,image])=><article key={title}><div className="journal-image"><img src={image} alt="" loading="lazy"/></div><p className="eyebrow">{tag}</p><h3>{title}</h3><Link href="/shop" className="text-link">Read story <span>→</span></Link></article>)}
+        {journalPosts.map((post)=><article key={post.slug}><Link href={`/journal/${post.slug}`} className="journal-image"><img src={post.image} alt={post.imageAlt} loading="lazy"/></Link><p className="eyebrow">{post.category}</p><h3><Link href={`/journal/${post.slug}`}>{post.title}</Link></h3><Link href={`/journal/${post.slug}`} className="text-link">Read more <span>→</span></Link></article>)}
       </div>
     </section>
 

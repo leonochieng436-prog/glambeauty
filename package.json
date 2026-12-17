@@ -1,3 +1,27 @@
-{"name":"glamifybeauty","private":true,"type":"module","scripts":{"dev":"next dev","build":"prisma generate && next build","start":"next start","seed":"node --env-file=.env prisma/seed.ts"},
-"dependencies":{"next":"16.5.2","react":"19.3.1","react-dom":"19.3.1","@prisma/client":"^6"},
-"devDependencies":{"prisma":"^6","tailwindcss":"4.3.5","@tailwindcss/postcss":"4.3.5","typescript":"^5.9","@types/react":"^19","@types/react-dom":"^19","@types/node":"^24"}}
+{
+  "name": "glamifybeauty",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "build": "prisma generate && next build",
+    "start": "next start",
+    "seed": "node --env-file=.env prisma/seed.ts"
+  },
+  "dependencies": {
+    "@prisma/client": "^6",
+    "cloudinary": "^2.12.0",
+    "next": "16.5.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "4.3.5",
+    "@types/node": "^24",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "prisma": "^6",
+    "tailwindcss": "4.3.5",
+    "typescript": "^5.9"
+  }
+}

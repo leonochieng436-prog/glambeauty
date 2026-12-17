@@ -1,5 +1,7 @@
-import { db } from "@/lib/db";
 import { isAdmin } from "@/lib/auth";
+import { isCloudinaryConfigured, uploadImageToCloudinary } from "@/lib/cloudinary";
+
+export const runtime = "nodejs";
 
 const maxImageSize = 3 * 1024 * 1024;
 const signatures: Record<string, (bytes: Uint8Array) => boolean> = {
@@ -10,6 +12,9 @@ const signatures: Record<string, (bytes: Uint8Array) => boolean> = {
 
 export async function POST(request: Request) {
   if (!(await isAdmin())) return Response.json({ error: "Unauthorized" }, { status: 401 });
+  if (!isCloudinaryConfigured()) {
+    return Response.json({ error: "Cloudinary storage is not configured on the server." }, { status: 503 });
+  }
 
   const contentLength = Number(request.headers.get("content-length"));
   if (Number.isFinite(contentLength) && contentLength > maxImageSize + 128 * 1024) {
@@ -33,8 +38,19 @@ export async function POST(request: Request) {
     return Response.json({ error: "The image contents do not match its file type." }, { status: 415 });
   }
 
-  const staleUploads = new Date(Date.now() - 24 * 60 * 60 * 1000);
-  await db.productImageUpload.deleteMany({ where: { createdAt: { lt: staleUploads } } });
-  const upload = await db.productImageUpload.create({ data: { data: bytes, mimeType: file.type } });
-  return Response.json({ uploadId: upload.id }, { headers: { "Cache-Control": "no-store" } });
+  const requestedFolder = form.get("folder");
+  if (requestedFolder !== "products" && requestedFolder !== "storefront") {
+    return Response.json({ error: "Choose a valid image destination." }, { status: 400 });
+  }
+  const folder = requestedFolder === "products" ? "glamifybeauty/products" : "glamifybeauty/storefront";
+  try {
+    const uploaded = await uploadImageToCloudinary(bytes, folder);
+    if (!uploaded.secure_url) {
+      throw new Error("Cloudinary did not return a secure image URL.");
+    }
+    return Response.json({ secureUrl: uploaded.secure_url }, { headers: { "Cache-Control": "no-store" } });
+  } catch (error) {
+    console.error("Cloudinary image upload failed:", error);
+    return Response.json({ error: "Cloudinary could not store this image. Check the server configuration and try again." }, { status: 502 });
+  }
 }

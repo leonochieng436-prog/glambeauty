@@ -5,7 +5,7 @@ import { kes } from "@/lib/products";
 import { AdminNavigation } from "@/components/admin-navigation";
 import { adjustInventory, login, restorePolicyRevision, savePolicy, saveProduct, saveSettings, setSubscriberStatus, updateOrder, updateProductStatus } from "./actions";
 import { PolicyEditor } from "@/components/policy-editor";
-import { ProductImageInput } from "@/components/product-image-input";
+import { CloudinaryImageInput } from "@/components/cloudinary-image-input";
 import { ProductCsvImport } from "@/components/product-csv-import";
 import { legalDrafts } from "@/lib/legal-drafts";
 import type { Product } from "@prisma/client";
@@ -29,7 +29,7 @@ function ProductForm({product}:{product?:Product}) {
     {fields.map(([key,label,type])=><label key={key} className={key==="about"||key==="use"?"admin-wide":""}>{label}
       {type==="textarea"?<textarea className="field" name={key} rows={3} defaultValue={product?.[key]?.toString()??""}/>:<input className="field" name={key} type={type} min={type==="number"?"0":undefined} defaultValue={product?.[key]===null ? "" : product?.[key]?.toString() ?? ""} readOnly={!!product&&key==="slug"} required={["name","brand","category","price","stock"].includes(key)}/>}
     </label>)}
-    <ProductImageInput image={product?.image}/>
+    <CloudinaryImageInput name="image" label="Product image URL (HTTPS)" image={product?.image} folder="products"/>
     <div className="admin-checks admin-wide">
       <label><input type="checkbox" name="best" defaultChecked={product?.best}/> Bestseller</label>
       <label><input type="checkbox" name="isNew" defaultChecked={product?.isNew}/> New arrival</label>
@@ -187,7 +187,7 @@ async function HomepageView() {
     ["whatsapp","WhatsApp URL","url"],["instagram","Instagram URL","url"],["facebook","Facebook URL","url"],["tiktok","TikTok URL","url"],
     ["deliveryFee","Delivery fee (KES)","number"],["freeDeliveryThreshold","Free delivery threshold (KES)","number"]
   ];
-  return <><PageTitle eyebrow="STOREFRONT CONTENT" title="Homepage management" description="Update homepage messaging, campaign imagery, social links and checkout delivery pricing."/><section className="admin-panel"><div className="admin-panel-heading"><div><p>CONTENT SETTINGS</p><h2>Storefront content</h2></div></div><form action={saveSettings} className="admin-form-grid">{fields.map(([key,label,type])=><label key={key} className={type==="textarea"?"admin-wide":""}>{label}{type==="textarea"?<textarea className="field" name={key} rows={4} defaultValue={settings[key]??""}/>:<input className="field" name={key} type={type} min={type==="number"?"0":undefined} defaultValue={settings[key]??""}/>}</label>)}<div className="admin-wide"><button className="admin-primary">Save storefront settings</button></div></form></section><p className="admin-callout">Storefront copy, approved HTTPS image URLs, social links and delivery pricing are saved in the database. Pricing changes are applied to new orders only.</p></>;
+  return <><PageTitle eyebrow="STOREFRONT CONTENT" title="Homepage management" description="Update homepage messaging, campaign imagery, social links and checkout delivery pricing."/><section className="admin-panel"><div className="admin-panel-heading"><div><p>CONTENT SETTINGS</p><h2>Storefront content</h2></div></div><form action={saveSettings} className="admin-form-grid">{fields.map(([key,label,type])=>type==="textarea"?<label key={key} className="admin-wide">{label}<textarea className="field" name={key} rows={4} defaultValue={settings[key]??""}/></label>:type==="url"&&key.endsWith("Image")?<CloudinaryImageInput key={key} name={key} label={label} image={settings[key]??""} folder="storefront"/>:<label key={key}>{label}<input className="field" name={key} type={type} min={type==="number"?"0":undefined} defaultValue={settings[key]??""}/></label>)}<div className="admin-wide"><button className="admin-primary">Save storefront settings</button></div></form></section><p className="admin-callout">Storefront copy, Cloudinary image URLs, social links and delivery pricing are saved in the database. Pricing changes are applied to new orders only.</p></>;
 }
 
 async function NewsletterView() {

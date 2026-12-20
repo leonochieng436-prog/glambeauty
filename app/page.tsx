@@ -1,4 +1,9 @@
+<<<<<<< HEAD
 import { db } from "@/lib/db";
+=======
+import { db, safeDatabaseQuery } from "@/lib/db";
+import type { Metadata } from "next";
+>>>>>>> 28eaf96 (first commit)
 export const dynamic = "force-dynamic";
 import Image from "next/image";
 import Link from "next/link";
@@ -35,9 +40,29 @@ const categoryDescriptions:Record<string,string> = {
   "beauty accessories":"The finishing touches to your beauty routine."
 };
 
+<<<<<<< HEAD
 export default async function Home({searchParams}:{searchParams:Promise<{newsletter?:string;unsubscribe?:string}>}) {
   const [{newsletter,unsubscribe},products,settingRows] = await Promise.all([
     searchParams,db.product.findMany({where:{active:true},orderBy:{name:"asc"}}),db.siteSetting.findMany()
+=======
+export const metadata: Metadata = {
+  title: "GlamifyBeauty | Beauty products in Kenya",
+  description: "Shop skincare, makeup, haircare, body care, fragrances and beauty accessories online in Kenya.",
+  alternates: { canonical: "/" },
+  openGraph: {
+    type: "website",
+    title: "GlamifyBeauty | Beauty products in Kenya",
+    description: "Shop skincare, makeup, haircare, body care, fragrances and beauty accessories online in Kenya.",
+    url: "/"
+  }
+};
+
+export default async function Home({searchParams}:{searchParams:Promise<{newsletter?:string;unsubscribe?:string}>}) {
+  const {newsletter,unsubscribe}=await searchParams;
+  const [products,settingRows]=await Promise.all([
+    safeDatabaseQuery(() => db.product.findMany({where:{active:true},orderBy:{name:"asc"}}), []),
+    safeDatabaseQuery(() => db.siteSetting.findMany(), [])
+>>>>>>> 28eaf96 (first commit)
   ]);
   const settings=Object.fromEntries(settingRows.map(row=>[row.key,row.value]));
   const best = products.filter(p=>p.best).slice(0,4);
@@ -119,7 +144,11 @@ export default async function Home({searchParams}:{searchParams:Promise<{newslet
       <Grid list={deals}/>
     </section>}
 
+<<<<<<< HEAD
     <section className="brand-story" style={settings.brandStoryImage?{backgroundImage:`linear-gradient(90deg,rgba(241,238,231,.97) 0%,rgba(241,238,231,.93) 38%,rgba(241,238,231,.75) 58%,rgba(241,238,231,.12) 100%),url("${safeImage(settings.brandStoryImage,"https://images.unsplash.com/photo-1524250502761-1ac6f2e30d43?auto=format&fit=crop&w=1600&q=85")}")`}:undefined}>
+=======
+    <section className="brand-story" style={{backgroundImage:'linear-gradient(90deg,rgba(241,238,231,.97) 0%,rgba(241,238,231,.93) 38%,rgba(241,238,231,.75) 58%,rgba(241,238,231,.12) 100%),url("/images/Luxury%20Red%20Skincare%20Advertisement.png")'}}>
+>>>>>>> 28eaf96 (first commit)
       <div className="brand-story-copy"><p className="eyebrow">THE GLAMIFY BEAUTY STORY</p><h2>More than beauty.<br/><em>It&apos;s your expression.</em></h2><p>{settings.brandStory||"At GlamifyBeauty, we believe beauty is personal. That’s why we bring together beauty and cosmetic essentials that help you express your individuality, enhance your routine and embrace your confidence."}</p><ul><li>Carefully selected products</li><li>Convenient shopping experience</li><li>Customer-focused service</li><li>Reliable delivery</li></ul><Link href="/shop" className="text-link">Discover GlamifyBeauty <span>→</span></Link></div>
     </section>
 
@@ -151,7 +180,29 @@ export default async function Home({searchParams}:{searchParams:Promise<{newslet
 
     <section className="newsletter" id="newsletter">
       <div><p className="eyebrow">THE GLOW LETTER</p><h2>Let&apos;s keep the glow going.</h2></div>
+<<<<<<< HEAD
       <form action={subscribe}><label htmlFor="newsletter-email">Be the first to discover new arrivals, exclusive offers and beauty inspiration.</label><div><input id="newsletter-email" name="email" type="email" required placeholder="Email address"/><button type="submit">Subscribe <span>→</span></button></div><label className="newsletter-consent"><input name="consent" type="checkbox" required/> I agree to receive GlamifyBeauty updates and offers.</label><p>{newsletter==="subscribed"?"Thanks for subscribing. Your preferences have been saved.":newsletter==="unsubscribed"?"You are unsubscribed.":"You may unsubscribe at any time."}{newsletter==="subscribed"&&unsubscribe&&<> <Link href={`/newsletter/unsubscribe?token=${encodeURIComponent(unsubscribe)}`} className="underline">Manage subscription preferences</Link></>}</p></form>
+=======
+      <form className="newsletter-form" action={subscribe}>
+        <label htmlFor="newsletter-email">Be the first to discover new arrivals, exclusive offers and beauty inspiration.</label>
+        <div className="newsletter-signup">
+          <input id="newsletter-email" name="email" type="email" required autoComplete="email" placeholder="Email address" aria-label="Email address"/>
+          <button type="submit">Subscribe <span aria-hidden="true">→</span></button>
+        </div>
+        <label className="newsletter-consent">
+          <input name="consent" type="checkbox" required/>
+          <span>I agree to receive GlamifyBeauty updates and offers.</span>
+        </label>
+        <p className="newsletter-status" aria-live="polite">
+          {newsletter==="subscribed"
+            ? "Thanks for subscribing. Your preferences have been saved."
+            : newsletter==="unsubscribed"
+              ? "You are unsubscribed."
+              : "You may unsubscribe at any time."}
+          {newsletter==="subscribed"&&unsubscribe&&<> <Link href={`/newsletter/unsubscribe?token=${encodeURIComponent(unsubscribe)}`} className="underline">Manage subscription preferences</Link></>}
+        </p>
+      </form>
+>>>>>>> 28eaf96 (first commit)
     </section>
   </>;
 }

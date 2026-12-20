@@ -6,7 +6,11 @@ import { ProductGallery } from "@/components/product-gallery";
 import { ProductInformationTabs } from "@/components/product-information-tabs";
 import { ProductPurchasePanel } from "@/components/product-purchase-panel";
 import { RecentlyViewedProducts } from "@/components/recently-viewed-products";
+<<<<<<< HEAD
 import { db } from "@/lib/db";
+=======
+import { db, safeDatabaseQuery } from "@/lib/db";
+>>>>>>> 28eaf96 (first commit)
 import { kes } from "@/lib/products";
 
 export const dynamic = "force-dynamic";
@@ -16,7 +20,11 @@ const siteUrl = (process.env.SITE_URL || "https://glamifybeauty.co.ke").replace(
 
 async function findProduct(params: Props["params"]) {
   const { slug } = await params;
+<<<<<<< HEAD
   return db.product.findFirst({ where: { slug, active: true } });
+=======
+  return safeDatabaseQuery(() => db.product.findFirst({ where: { slug, active: true } }), null);
+>>>>>>> 28eaf96 (first commit)
 }
 
 function absoluteUrl(path: string) {
@@ -74,7 +82,11 @@ export default async function Page({ params }: Props) {
   if (!product) notFound();
 
   const [related, settingRows] = await Promise.all([
+<<<<<<< HEAD
     db.product.findMany({
+=======
+    safeDatabaseQuery(() => db.product.findMany({
+>>>>>>> 28eaf96 (first commit)
       where: {
         active: true,
         stock: { gt: 0 },
@@ -83,8 +95,13 @@ export default async function Page({ params }: Props) {
       },
       orderBy: { createdAt: "desc" },
       take: 6
+<<<<<<< HEAD
     }),
     db.siteSetting.findMany({ where: { key: { in: ["whatsapp", "deliveryFee", "freeDeliveryThreshold"] } } })
+=======
+    }), []),
+    safeDatabaseQuery(() => db.siteSetting.findMany({ where: { key: { in: ["whatsapp", "deliveryFee", "freeDeliveryThreshold"] } } }), [])
+>>>>>>> 28eaf96 (first commit)
   ]);
   const settings = Object.fromEntries(settingRows.map(row => [row.key, row.value]));
   const deliveryFee = settingNumber(settings.deliveryFee, 300);

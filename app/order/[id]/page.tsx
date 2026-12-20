@@ -1,9 +1,18 @@
 import { notFound } from "next/navigation";
+<<<<<<< HEAD
 import { db } from "@/lib/db";
 import { kes } from "@/lib/products";
 export const metadata = { title:"Your order", robots:{index:false} };
 export default async function Order({params}:{params:Promise<{id:string}>}) {
   const o = await db.order.findUnique({where:{id:(await params).id},include:{items:true}});
+=======
+import { db, safeDatabaseQuery } from "@/lib/db";
+import { kes } from "@/lib/products";
+export const metadata = { title:"Your order", robots:{index:false} };
+export default async function Order({params}:{params:Promise<{id:string}>}) {
+  const { id } = await params;
+  const o = await safeDatabaseQuery(() => db.order.findUnique({where:{id},include:{items:true}}), null);
+>>>>>>> 28eaf96 (first commit)
   if (!o) notFound();
   const text = `Hello, my order is ${o.id}, total ${kes(o.total)}.`;
   return <div className="wrap max-w-xl space-y-3"><h1 className="font-display text-4xl">Order received</h1>

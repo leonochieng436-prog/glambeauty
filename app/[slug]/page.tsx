@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+<<<<<<< HEAD
 import { db } from "@/lib/db";
+=======
+import { db, safeDatabaseQuery } from "@/lib/db";
+>>>>>>> 28eaf96 (first commit)
 import { legalDrafts } from "@/lib/legal-drafts";
 
 export const dynamic="force-dynamic";
@@ -13,6 +17,7 @@ const sanitizeLegalHtml=(html:string)=>html
 
 async function ensureDocument(slug:string) {
   if(!slugs.has(slug)) return null;
+<<<<<<< HEAD
   const existing=await db.legalDocument.findUnique({where:{slug}});
   if(existing) return existing.status==="published"?existing:null;
   const draft=legalDrafts.find(item=>item.slug===slug);
@@ -22,6 +27,22 @@ async function ensureDocument(slug:string) {
   } catch {
     return db.legalDocument.findUnique({where:{slug:draft.slug}});
   }
+=======
+  const existing=await safeDatabaseQuery(() => db.legalDocument.findUnique({where:{slug}}), null);
+  if(existing) return existing.status==="published"?existing:null;
+  const draft=legalDrafts.find(item=>item.slug===slug);
+  if(!draft) return null;
+  return safeDatabaseQuery(
+    async () => {
+      try {
+        return await db.legalDocument.create({data:{slug:draft.slug,title:draft.title,content:draft.content,status:"published",version:1,publishedAt:new Date()}});
+      } catch {
+        return db.legalDocument.findUnique({where:{slug:draft.slug}});
+      }
+    },
+    null
+  );
+>>>>>>> 28eaf96 (first commit)
 }
 
 type Props={params:Promise<{slug:string}>};
@@ -36,7 +57,11 @@ export default async function LegalPage({params}:Props){
   const {slug}=await params;
   const document=await ensureDocument(slug);
   if(!document) notFound();
+<<<<<<< HEAD
   const related=await db.legalDocument.findMany({where:{status:"published",slug:{not:slug}},orderBy:{title:"asc"},take:4});
+=======
+  const related=await safeDatabaseQuery(() => db.legalDocument.findMany({where:{status:"published",slug:{not:slug}},orderBy:{title:"asc"},take:4}), []);
+>>>>>>> 28eaf96 (first commit)
   return <article className="legal-page">
     <header className="legal-header">
       <nav className="legal-breadcrumb" aria-label="Breadcrumb"><Link href="/">Home</Link><span>/</span><span>{document.title}</span></nav>

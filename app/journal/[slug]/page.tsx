@@ -64,11 +64,30 @@ export default async function JournalArticlePage({ params }: Props) {
       { "@type": "ListItem", position: 3, name: post.title, item: absoluteUrl(`/journal/${post.slug}`) }
     ]
   };
+<<<<<<< HEAD
+=======
+  const faqSchema = {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: post.faqs.map(({ question, answer }) => ({
+      "@type": "Question",
+      name: question,
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: answer
+      }
+    }))
+  };
+>>>>>>> 28eaf96 (first commit)
   const safeJson = (value: object) => JSON.stringify(value).replace(/</g, "\\u003c");
 
   return <main className="journal-article-page">
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJson(articleSchema) }}/>
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJson(breadcrumbSchema) }}/>
+<<<<<<< HEAD
+=======
+    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJson(faqSchema) }}/>
+>>>>>>> 28eaf96 (first commit)
     <nav className="journal-breadcrumb" aria-label="Breadcrumb"><Link href="/">Home</Link><span>/</span><Link href="/journal">Beauty Journal</Link><span>/</span><span>{post.category}</span></nav>
     <article>
       <header className="journal-article-header">

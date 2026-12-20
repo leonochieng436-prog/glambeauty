@@ -1,4 +1,8 @@
+<<<<<<< HEAD
 import { db } from "@/lib/db";
+=======
+import { db, safeDatabaseQuery } from "@/lib/db";
+>>>>>>> 28eaf96 (first commit)
 export const dynamic = "force-dynamic";
 import type { Metadata } from "next";
 import Image from "next/image";
@@ -23,12 +27,20 @@ export async function generateMetadata({searchParams}:{searchParams:SearchParams
   const category=text(params.category).trim();
   const query=text(params.q).trim();
   const title=category?`${categoryName(category)} Products`:query?`Search: ${query}`:"Shop";
+<<<<<<< HEAD
+=======
+  const canonical = category ? `/shop?category=${encodeURIComponent(category)}` : "/shop";
+>>>>>>> 28eaf96 (first commit)
   return {
     title,
     description:category
       ? `Shop premium ${categoryName(category).toLowerCase()} products from GlamifyBeauty in Kenya.`
       : "Discover skincare, makeup, haircare, body care, fragrances and beauty accessories.",
+<<<<<<< HEAD
     alternates:{canonical:"/shop"}
+=======
+    alternates:{canonical}
+>>>>>>> 28eaf96 (first commit)
   };
 }
 
@@ -46,8 +58,13 @@ export default async function Shop({searchParams}:{searchParams:SearchParams}) {
   const page=Number.isSafeInteger(requestedPage)&&requestedPage>0?requestedPage:1;
 
   const [products,settingRows]=await Promise.all([
+<<<<<<< HEAD
     db.product.findMany({where:{active:true},orderBy:{createdAt:"desc"}}),
     db.siteSetting.findMany()
+=======
+    safeDatabaseQuery(() => db.product.findMany({where:{active:true},orderBy:{createdAt:"desc"}}), []),
+    safeDatabaseQuery(() => db.siteSetting.findMany(), [])
+>>>>>>> 28eaf96 (first commit)
   ]);
   const settings=Object.fromEntries(settingRows.map(row=>[row.key,row.value]));
   const categoryMap=new Map<string,number>();

@@ -64,8 +64,6 @@ export default async function JournalArticlePage({ params }: Props) {
       { "@type": "ListItem", position: 3, name: post.title, item: absoluteUrl(`/journal/${post.slug}`) }
     ]
   };
-<<<<<<< HEAD
-=======
   const faqSchema = {
     "@context": "https://schema.org",
     "@type": "FAQPage",
@@ -78,16 +76,12 @@ export default async function JournalArticlePage({ params }: Props) {
       }
     }))
   };
->>>>>>> 28eaf96 (first commit)
   const safeJson = (value: object) => JSON.stringify(value).replace(/</g, "\\u003c");
 
   return <main className="journal-article-page">
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJson(articleSchema) }}/>
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJson(breadcrumbSchema) }}/>
-<<<<<<< HEAD
-=======
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJson(faqSchema) }}/>
->>>>>>> 28eaf96 (first commit)
     <nav className="journal-breadcrumb" aria-label="Breadcrumb"><Link href="/">Home</Link><span>/</span><Link href="/journal">Beauty Journal</Link><span>/</span><span>{post.category}</span></nav>
     <article>
       <header className="journal-article-header">
@@ -115,13 +109,14 @@ export default async function JournalArticlePage({ params }: Props) {
       </div>
     </article>
     <section className="journal-related">
-      <div className="section-heading section-heading-row"><div><p className="eyebrow">KEEP READING</p><h2>More from the journal</h2></div><Link href="/journal" className="text-link">All journal articles <span aria-hidden="true">→</span></Link></div>
+      <div className="section-heading section-heading-row"><div><p className="eyebrow">KEEP READING</p><h2>More from the journal</h2></div><Link href="/journal" className="text-link">All journal articles <span aria-hidden="true">â†’</span></Link></div>
       <div className="journal-grid">{relatedPosts.map((related) => <article key={related.slug}>
         <Link href={`/journal/${related.slug}`} className="journal-image"><img src={related.image} alt={related.imageAlt} loading="lazy"/></Link>
         <p className="eyebrow">{related.category}</p>
         <h3><Link href={`/journal/${related.slug}`}>{related.title}</Link></h3>
-        <Link href={`/journal/${related.slug}`} className="text-link">Read more <span aria-hidden="true">→</span></Link>
+        <Link href={`/journal/${related.slug}`} className="text-link">Read more <span aria-hidden="true">â†’</span></Link>
       </article>)}</div>
     </section>
   </main>;
 }
+

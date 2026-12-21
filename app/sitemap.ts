@@ -1,25 +1,11 @@
 import type { MetadataRoute } from "next";
 import { journalPosts } from "@/lib/journal";
-<<<<<<< HEAD
-import { db } from "@/lib/db";
-=======
 import { db, safeDatabaseQuery } from "@/lib/db";
->>>>>>> 28eaf96 (first commit)
 
 export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const siteUrl = (process.env.SITE_URL || "https://glamifybeauty.co.ke").replace(/\/+$/, "");
-<<<<<<< HEAD
-  const products = await db.product.findMany({
-    where: { active: true },
-    select: { slug: true, createdAt: true },
-    orderBy: { createdAt: "desc" }
-  });
-  return [
-    { url: siteUrl, changeFrequency: "weekly", priority: 1 },
-    { url: `${siteUrl}/journal`, changeFrequency: "weekly", priority: 0.7 },
-=======
   const products = await safeDatabaseQuery(() => db.product.findMany({
     where: { active: true },
     select: { slug: true, createdAt: true },
@@ -39,7 +25,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "monthly" as const,
       priority: 0.5
     })),
->>>>>>> 28eaf96 (first commit)
     ...journalPosts.map((post) => ({
       url: `${siteUrl}/journal/${post.slug}`,
       lastModified: post.publishedAt,
@@ -54,3 +39,4 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }))
   ];
 }
+

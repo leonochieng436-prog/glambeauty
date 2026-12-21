@@ -1,8 +1,4 @@
-<<<<<<< HEAD
-import { db } from "@/lib/db";
-=======
 import { db, safeDatabaseQuery } from "@/lib/db";
->>>>>>> 28eaf96 (first commit)
 export const dynamic = "force-dynamic";
 import type { Metadata } from "next";
 import Image from "next/image";
@@ -27,20 +23,13 @@ export async function generateMetadata({searchParams}:{searchParams:SearchParams
   const category=text(params.category).trim();
   const query=text(params.q).trim();
   const title=category?`${categoryName(category)} Products`:query?`Search: ${query}`:"Shop";
-<<<<<<< HEAD
-=======
   const canonical = category ? `/shop?category=${encodeURIComponent(category)}` : "/shop";
->>>>>>> 28eaf96 (first commit)
   return {
     title,
     description:category
       ? `Shop premium ${categoryName(category).toLowerCase()} products from GlamifyBeauty in Kenya.`
       : "Discover skincare, makeup, haircare, body care, fragrances and beauty accessories.",
-<<<<<<< HEAD
-    alternates:{canonical:"/shop"}
-=======
     alternates:{canonical}
->>>>>>> 28eaf96 (first commit)
   };
 }
 
@@ -58,13 +47,8 @@ export default async function Shop({searchParams}:{searchParams:SearchParams}) {
   const page=Number.isSafeInteger(requestedPage)&&requestedPage>0?requestedPage:1;
 
   const [products,settingRows]=await Promise.all([
-<<<<<<< HEAD
-    db.product.findMany({where:{active:true},orderBy:{createdAt:"desc"}}),
-    db.siteSetting.findMany()
-=======
     safeDatabaseQuery(() => db.product.findMany({where:{active:true},orderBy:{createdAt:"desc"}}), []),
     safeDatabaseQuery(() => db.siteSetting.findMany(), [])
->>>>>>> 28eaf96 (first commit)
   ]);
   const settings=Object.fromEntries(settingRows.map(row=>[row.key,row.value]));
   const categoryMap=new Map<string,number>();
@@ -180,13 +164,13 @@ export default async function Shop({searchParams}:{searchParams:SearchParams}) {
         </div>
 
         {(q||category||brand||availability||collection||min!==null||max!==null)&&<div className="active-filters" aria-label="Active filters">
-          {q&&<Link href={clearParam("q")}>Search: {q}<span aria-hidden="true">×</span></Link>}
-          {category&&<Link href={clearParam("category")}>{categoryName(category)}<span aria-hidden="true">×</span></Link>}
-          {brand&&<Link href={clearParam("brand")}>{brand}<span aria-hidden="true">×</span></Link>}
-          {availability&&<Link href={clearParam("availability")}>{availability==="in"?"In stock":"Out of stock"}<span aria-hidden="true">×</span></Link>}
-          {collection&&<Link href={clearParam("collection")}>{collectionLabels[collection]||collection}<span aria-hidden="true">×</span></Link>}
-          {min!==null&&<Link href={clearParam("min")}>From {kes(min)}<span aria-hidden="true">×</span></Link>}
-          {max!==null&&<Link href={clearParam("max")}>Up to {kes(max)}<span aria-hidden="true">×</span></Link>}
+          {q&&<Link href={clearParam("q")}>Search: {q}<span aria-hidden="true">Ã—</span></Link>}
+          {category&&<Link href={clearParam("category")}>{categoryName(category)}<span aria-hidden="true">Ã—</span></Link>}
+          {brand&&<Link href={clearParam("brand")}>{brand}<span aria-hidden="true">Ã—</span></Link>}
+          {availability&&<Link href={clearParam("availability")}>{availability==="in"?"In stock":"Out of stock"}<span aria-hidden="true">Ã—</span></Link>}
+          {collection&&<Link href={clearParam("collection")}>{collectionLabels[collection]||collection}<span aria-hidden="true">Ã—</span></Link>}
+          {min!==null&&<Link href={clearParam("min")}>From {kes(min)}<span aria-hidden="true">Ã—</span></Link>}
+          {max!==null&&<Link href={clearParam("max")}>Up to {kes(max)}<span aria-hidden="true">Ã—</span></Link>}
           <Link className="clear-filters" href="/shop">Clear all</Link>
         </div>}
 
@@ -198,11 +182,12 @@ export default async function Shop({searchParams}:{searchParams:SearchParams}) {
         </div>}
 
         {pageCount>1&&<nav className="shop-pagination" aria-label="Product pagination">
-          {safePage>1&&<Link href={paginationParams(safePage-1)} rel="prev" aria-label="Previous page">← Previous</Link>}
+          {safePage>1&&<Link href={paginationParams(safePage-1)} rel="prev" aria-label="Previous page">â† Previous</Link>}
           {Array.from({length:pageCount},(_,index)=>index+1).filter(target=>target===1||target===pageCount||Math.abs(target-safePage)<=1).map(target=><Link key={target} href={paginationParams(target)} className={target===safePage?"is-active":""} aria-current={target===safePage?"page":undefined}>{target}</Link>)}
-          {safePage<pageCount&&<Link href={paginationParams(safePage+1)} rel="next" aria-label="Next page">Next →</Link>}
+          {safePage<pageCount&&<Link href={paginationParams(safePage+1)} rel="next" aria-label="Next page">Next â†’</Link>}
         </nav>}
       </main>
     </div>
   </div>;
 }
+

@@ -52,11 +52,11 @@ model Order {
   id         String       @id @default(cuid())
   createdAt  DateTime     @default(now())
   name       String
-  email      String
+  email      String?
   phone      String
   county     String
-  town       String
-  address    String
+  town       String?
+  address    String?
   notes      String
   payment    String
   delivery   Int

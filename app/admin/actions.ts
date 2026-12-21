@@ -198,6 +198,7 @@ export async function setSubscriberStatus(form:FormData) {
 }
 
 const transitions:Record<string,string[]> = {
+  Placed:["Confirmed","Cancelled"],
   Pending:["Confirmed","Cancelled"],
   Confirmed:["Processing","Cancelled"],
   Processing:["Shipped","Cancelled"],
@@ -215,7 +216,7 @@ export async function updateOrder(form:FormData) {
     const order = await tx.order.findUniqueOrThrow({where:{id},include:{items:true}});
     if (order.status===status) return;
     if (!transitions[order.status]?.includes(status)) throw new Error(`Order cannot move from ${order.status} to ${status}.`);
-    if (status==="Cancelled" && order.paid) throw new Error("Paid orders cannot be cancelled until a verified refund workflow is available.");
+    if (status==="Cancelled" && order.paid && order.reference) throw new Error("Orders with a recorded payment reference cannot be cancelled until a verified refund workflow is available.");
     if (status==="Cancelled") {
       for (const item of order.items) {
         const product = await tx.product.findUnique({where:{slug:item.slug}});
@@ -230,9 +231,11 @@ export async function updateOrder(form:FormData) {
         }});
       }
     }
-    await tx.order.update({where:{id},data:{status}});
-    await tx.orderEvent.create({data:{orderId:id,from:order.status,to:status,note:note||null,actor:"Admin"}});
-    await audit(tx,"status changed","Order",id,`${order.status} → ${status}${note?`; ${note}`:""}`);
+    const markedPaidOnConfirmation=status==="Confirmed"&&!order.paid;
+    await tx.order.update({where:{id},data:{status,...(status==="Confirmed"?{paid:true}:{})}});
+    const eventNote=[note,markedPaidOnConfirmation?"Payment marked paid automatically on order confirmation":null].filter(Boolean).join("; ")||null;
+    await tx.orderEvent.create({data:{orderId:id,from:order.status,to:status,note:eventNote,actor:"Admin"}});
+    await audit(tx,"status changed","Order",id,`${order.status} → ${status}${markedPaidOnConfirmation?"; payment marked paid on confirmation":""}${note?`; ${note}`:""}`);
   },{isolationLevel:"Serializable"});
   revalidatePath("/admin");
   revalidatePath(`/order/${id}`);

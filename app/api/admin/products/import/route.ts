@@ -1,4 +1,5 @@
 import { Prisma } from "@prisma/client";
+import { readSheet, type CellValue } from "read-excel-file/node";
 import { revalidatePath } from "next/cache";
 import { isAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -87,6 +88,21 @@ function parseCsv(input: string): CsvRecord[] {
   if (quoted) throw new Error(`Unclosed quoted field on line ${rowLine}.`);
   cells.push(field);
   if (cells.some(cell => cell.trim())) rows.push({ line: rowLine, cells });
+  return rows;
+}
+
+function excelCellToString(value: CellValue | null): string {
+  if (value === null) return "";
+  return value instanceof Date ? value.toISOString() : String(value);
+}
+
+async function parseExcel(input: ArrayBuffer): Promise<CsvRecord[]> {
+  const worksheetRows = await readSheet(input);
+  const rows: CsvRecord[] = [];
+  worksheetRows.forEach((row, index) => {
+    const cells = row.map(excelCellToString);
+    if (cells.some(cell => cell.trim())) rows.push({ line: index + 1, cells });
+  });
   return rows;
 }
 
@@ -202,22 +218,26 @@ export async function POST(request: Request) {
 
   const contentLength = Number(request.headers.get("content-length"));
   if (Number.isFinite(contentLength) && contentLength > maxFileSize + 128 * 1024) {
-    return Response.json({ error: "CSV must be 2 MB or smaller." }, { status: 413 });
+    return Response.json({ error: "CSV or Excel file must be 2 MB or smaller." }, { status: 413 });
   }
   const form = await request.formData();
   const file = form.get("file");
-  if (!(file instanceof File) || !file.name.toLowerCase().endsWith(".csv")) {
-    return Response.json({ error: "Choose a .csv file." }, { status: 400 });
+  if (!(file instanceof File)) {
+    return Response.json({ error: "Choose a .csv or .xlsx file." }, { status: 400 });
   }
+  const filename = file.name.toLowerCase();
+  const isCsv = filename.endsWith(".csv");
+  const isExcel = filename.endsWith(".xlsx");
+  if (!isCsv && !isExcel) return Response.json({ error: "Choose a .csv or .xlsx file." }, { status: 400 });
   if (file.size === 0 || file.size > maxFileSize) {
-    return Response.json({ error: "CSV must be between 1 byte and 2 MB." }, { status: 413 });
+    return Response.json({ error: "CSV or Excel file must be between 1 byte and 2 MB." }, { status: 413 });
   }
 
   let records: CsvRecord[];
   try {
-    records = parseCsv(await file.text());
+    records = isCsv ? parseCsv(await file.text()) : await parseExcel(await file.arrayBuffer());
   } catch (error) {
-    return Response.json({ error: error instanceof Error ? error.message : "The CSV format is invalid." }, { status: 400 });
+    return Response.json({ error: error instanceof Error ? error.message : "The file format is invalid." }, { status: 400 });
   }
   if (records.length < 2) return Response.json({ error: "CSV must include a header and at least one product row." }, { status: 400 });
   if (records.length > 501) return Response.json({ error: "Import a maximum of 500 products at a time." }, { status: 400 });

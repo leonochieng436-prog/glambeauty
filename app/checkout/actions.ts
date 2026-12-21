@@ -1,12 +1,14 @@
 "use server";
+import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
+import { kenyaCounties } from "@/lib/kenya-counties";
 import { delivery } from "@/lib/products";
 import { stkPush } from "@/lib/mpesa";
 export async function placeOrder(cart:[string,number][], form:FormData): Promise<{id?:string;error?:string}> {
   const get = (k:string) => String(form.get(k) ?? "").trim().slice(0,300);
   const [name,email,phone,county,town,address,notes,payment] = ["name","email","phone","county","town","address","notes","payment"].map(get);
   const msisdn = phone.replace(/\D/g,"").replace(/^0/,"254");
-  if (!name || !/^\S+@\S+\.\S+$/.test(email) || !county || !town || !address) return {error:"Fill in every delivery field with a valid email."};
+  if (!name || !/^\S+@\S+\.\S+$/.test(email) || !kenyaCounties.includes(county as typeof kenyaCounties[number]) || !town || !address) return {error:"Enter your contact details, a valid email, and complete delivery details."};
   if (!/^254[17]\d{8}$/.test(msisdn)) return {error:"Enter a Kenyan phone number, such as 0712 345 678."};
   if (!["M-Pesa","Cash on delivery","Bank transfer"].includes(payment)) return {error:"Choose a payment method."};
   if (!cart.length || cart.length>50 || cart.some(([,q])=>!Number.isInteger(q)||q<1)) return {error:"Your cart is invalid."};
@@ -41,6 +43,7 @@ export async function placeOrder(cart:[string,number][], form:FormData): Promise
   } catch (e) {
     return {error:(e as Error).message==="stock" ? "Something in your cart is no longer available in that quantity." : (e as Error).message==="delivery_settings"?"Delivery settings are invalid. Contact support.":"We could not save your order. Try again."};
   }
+  revalidatePath("/admin");
   if (payment==="M-Pesa") try {
     const res = await stkPush(msisdn,order.total,order.id);
     if (res.CheckoutRequestID) await db.order.update({where:{id:order.id},data:{checkoutId:res.CheckoutRequestID}});

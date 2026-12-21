@@ -13,7 +13,7 @@ export function ProductCsvImport() {
   async function importProducts(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!file) {
-      setMessage("Choose a CSV file first.");
+      setMessage("Choose a CSV or Excel file first.");
       return;
     }
     setBusy(true);
@@ -39,10 +39,10 @@ export function ProductCsvImport() {
       <div><p>CATALOG TOOLS</p><h2>Import multiple products</h2></div>
       <a className="admin-secondary" href="/admin/export?entity=product-template">Download CSV template ↓</a>
     </div>
-    <p>Upload up to 500 products per CSV (2 MB maximum). Matching slugs update existing listings; new slugs create products.</p>
+    <p>Upload up to 500 products per CSV or Excel workbook (.xlsx, 2 MB maximum). Excel imports use the first worksheet. Matching slugs update existing listings; new slugs create products.</p>
     <form onSubmit={event => { void importProducts(event); }}>
-      <label>Product CSV
-        <input className="field" type="file" accept=".csv,text/csv" onChange={event => {
+      <label>Product file (CSV or Excel)
+        <input className="field" type="file" accept=".csv,text/csv,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={event => {
           setFile(event.target.files?.[0] ?? null);
           setMessage("");
           setErrors([]);

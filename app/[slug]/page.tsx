@@ -59,7 +59,7 @@ export default async function LegalPage({params}:Props){
       <div className="legal-content" dangerouslySetInnerHTML={{__html:sanitizeLegalHtml(document.content)}}/>
     </div>
     <footer className="legal-footer">
-      <div><p className="eyebrow">RELATED POLICIES</p>{related.map(item=><Link key={item.slug} href={`/${item.slug}`}>{item.title}<span>â†’</span></Link>)}</div>
+      <div><p className="eyebrow">RELATED POLICIES</p>{related.map(item=>      <Link key={item.slug} href={`/${item.slug}`}>{item.title}<span aria-hidden="true">→</span></Link>)}</div>
       <div><p className="eyebrow">NEED HELP?</p><p>Contact the store for policy or order enquiries.</p><a href="mailto:hello@glamifybeauty.co.ke">hello@glamifybeauty.co.ke</a><Link href="/">Return to homepage</Link></div>
     </footer>
   </article>;

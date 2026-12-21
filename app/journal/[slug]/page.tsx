@@ -109,12 +109,12 @@ export default async function JournalArticlePage({ params }: Props) {
       </div>
     </article>
     <section className="journal-related">
-      <div className="section-heading section-heading-row"><div><p className="eyebrow">KEEP READING</p><h2>More from the journal</h2></div><Link href="/journal" className="text-link">All journal articles <span aria-hidden="true">â†’</span></Link></div>
+      <div className="section-heading section-heading-row"><div><p className="eyebrow">KEEP READING</p><h2>More from the journal</h2></div>      <Link href="/journal" className="text-link">All journal articles <span aria-hidden="true">→</span></Link></div>
       <div className="journal-grid">{relatedPosts.map((related) => <article key={related.slug}>
         <Link href={`/journal/${related.slug}`} className="journal-image"><img src={related.image} alt={related.imageAlt} loading="lazy"/></Link>
         <p className="eyebrow">{related.category}</p>
         <h3><Link href={`/journal/${related.slug}`}>{related.title}</Link></h3>
-        <Link href={`/journal/${related.slug}`} className="text-link">Read more <span aria-hidden="true">â†’</span></Link>
+        <Link href={`/journal/${related.slug}`} className="text-link">Read more <span aria-hidden="true">→</span></Link>
       </article>)}</div>
     </section>
   </main>;

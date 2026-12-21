@@ -149,7 +149,7 @@ export default async function Page({ params }: Props) {
       <div className="product-section-heading"><p className="eyebrow">SHOP WITH CONFIDENCE</p><h2>The Glamify promise</h2></div>
       <div className="product-trust-grid">
         <article><span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3 8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7l8-4Z"/><path d="m8.5 12 2.2 2.2 4.8-5"/></svg></span><h3>Authentic products</h3><p>Beauty products sourced for GlamifyBeauty customers.</p></article>
-        <article><span aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="1"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span><h3>Secure shopping</h3><p>Your order is handled through the storeâ€™s checkout process.</p></article>
+        <article><span aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="1"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span><h3>Secure shopping</h3>        <p>Your order is handled through the store’s checkout process.</p></article>
         <article><span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 7h11v11H3zM14 11h4l3 3v4h-7z"/><circle cx="7.5" cy="19" r="1.5"/><circle cx="18" cy="19" r="1.5"/></svg></span><h3>Kenya delivery</h3><p>Delivery is available to supported locations across Kenya.</p></article>
         <article><span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 13v-2a8 8 0 0 1 16 0v2"/><path d="M4 13h3v6H6a2 2 0 0 1-2-2v-4ZM20 13h-3v6h1a2 2 0 0 0 2-2v-4ZM17 19c-.8 1.3-2.2 2-4 2"/></svg></span><h3>Customer support</h3><p>Contact our team for product and order assistance.</p></article>
       </div>
@@ -164,12 +164,12 @@ export default async function Page({ params }: Props) {
           ? "All eligible orders receive free delivery under the current checkout settings."
           : `The configured delivery fee is ${kes(deliveryFee)}. It is waived when your product subtotal reaches ${kes(freeDeliveryThreshold)}.`}</p>
         <p>Delivery estimates vary by destination and courier availability; they are not guaranteed.</p>
-        <Link href="/shipping-policy">Read delivery information <span aria-hidden="true">â†’</span></Link>
+        <Link href="/shipping-policy">Read delivery information <span aria-hidden="true">→</span></Link>
       </div>
       <div className="product-delivery-note">
-        <span aria-hidden="true">âœ¦</span>
+        <span aria-hidden="true">✦</span>
         <p>Need help choosing a product or confirming delivery coverage?</p>
-        <a href={whatsapp} target="_blank" rel="noopener noreferrer">Chat with our team <span aria-hidden="true">â†—</span></a>
+        <a href={whatsapp} target="_blank" rel="noopener noreferrer">Chat with our team <span aria-hidden="true">↗</span></a>
       </div>
     </section>
 

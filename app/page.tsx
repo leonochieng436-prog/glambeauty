@@ -91,7 +91,7 @@ export default async function Home({searchParams}:{searchParams:Promise<{newslet
         <h1>{(settings.heroTitle||"Beauty that speaks.\nConfidence that shows.").split("\n").map((line,index)=><span key={index}>{index===1?<em>{line}</em>:line}{index===0&&<br/>}</span>)}</h1>
         {settings.heroDescription&&<p className="hero-description">{settings.heroDescription}</p>}
         
-        <div className="hero-actions"><Link href={settings.heroCtaHref?.startsWith("/")&&!settings.heroCtaHref.startsWith("//")?settings.heroCtaHref:"/shop"} className="button button-dark">{settings.heroCtaText||"Explore collection"}</Link><Link href="/shop?sort=best" className="text-link">Shop best sellers <span>â†’</span></Link></div>
+        <div className="hero-actions"><Link href={settings.heroCtaHref?.startsWith("/")&&!settings.heroCtaHref.startsWith("//")?settings.heroCtaHref:"/shop"} className="button button-dark">{settings.heroCtaText||"Explore collection"}</Link><Link href="/shop?sort=best" className="text-link">Shop best sellers         <span aria-hidden="true">→</span></Link></div>
       </div>
       <div className="hero-caption"><span>01</span><p>The beauty of<br/>being yourself</p></div>
     </section>
@@ -104,18 +104,18 @@ export default async function Home({searchParams}:{searchParams:Promise<{newslet
       <div className="category-section-inner">
         <div className="category-section-heading">
           <div><p className="eyebrow">EXPLORE THE COLLECTION</p><h2 id="category-title">Beauty, categorized.</h2><p>Everything you need to look good, feel confident and elevate your everyday beauty routine.</p></div>
-          <Link href="/shop" className="category-all-link">View all categories <span aria-hidden="true">â†’</span></Link>
+          <Link href="/shop" className="category-all-link">View all categories <span aria-hidden="true">→</span></Link>
         </div>
         {categoryCards.length ? <div className="category-grid">{categoryCards.map((item,index)=><Link key={item.categoryValue} href={`/shop?category=${encodeURIComponent(item.categoryValue)}`} className={`category-card category-card-${index+1}${item.image?"":" category-card-no-image"}`}>
           {item.image?<Image src={safeImage(item.image,"")} alt={`${item.displayName} collection`} fill sizes={index===0?"(max-width: 760px) 100vw, (max-width: 1024px) 100vw, 50vw":"(max-width: 760px) 50vw, (max-width: 1024px) 50vw, 25vw"} loading="lazy"/>:<span className="category-image-empty" aria-hidden="true"/>}
           <span className="category-shade" aria-hidden="true"/>
-          <div className="category-card-content"><span className="category-count">{item.count} {item.count===1?"product":"products"}</span><h3>{item.displayName}</h3><p>{item.description}</p><span className="category-cta">Explore <span aria-hidden="true">â†’</span></span></div>
-        </Link>)}</div>:<div className="category-empty"><p>Our beauty collections are being curated.</p><Link href="/shop" className="category-all-link">Explore the shop <span aria-hidden="true">â†’</span></Link></div>}
+          <div className="category-card-content"><span className="category-count">{item.count} {item.count===1?"product":"products"}</span><h3>{item.displayName}</h3><p>{item.description}</p><span className="category-cta">Explore <span aria-hidden="true">→</span></span></div>
+        </Link>)}</div>:<div className="category-empty"><p>Our beauty collections are being curated.</p><Link href="/shop" className="category-all-link">Explore the shop <span aria-hidden="true">→</span></Link></div>}
       </div>
     </section>
 
     <section className="home-section">
-      <div className="section-heading section-heading-row"><div><p className="eyebrow">MOST LOVED</p><h2>The beauty edit: bestsellers</h2><p>Discover the products everyone is loving.</p></div><Link href="/shop?sort=best" className="text-link">View all bestsellers <span>â†’</span></Link></div>
+      <div className="section-heading section-heading-row"><div><p className="eyebrow">MOST LOVED</p><h2>The beauty edit: bestsellers</h2><p>Discover the products everyone is loving.</p></div><Link href="/shop?sort=best" className="text-link">View all bestsellers <span aria-hidden="true">→</span></Link></div>
       {best.length ? <Grid list={best}/> : <p className="empty-state">Bestsellers are being curated. Explore the full collection in the meantime.</p>}
     </section>
 
@@ -125,17 +125,17 @@ export default async function Home({searchParams}:{searchParams:Promise<{newslet
     </section>
 
     <section className="home-section">
-      <div className="section-heading section-heading-row"><div><p className="eyebrow">JUST LANDED</p><h2>Fresh finds, just for you.</h2><p>Meet the latest additions to your beauty collection.</p></div><Link href="/shop?sort=new" className="text-link">View all new arrivals <span>â†’</span></Link></div>
+      <div className="section-heading section-heading-row"><div><p className="eyebrow">JUST LANDED</p><h2>Fresh finds, just for you.</h2><p>Meet the latest additions to your beauty collection.</p></div><Link href="/shop?sort=new" className="text-link">View all new arrivals <span aria-hidden="true">→</span></Link></div>
       {newArrivals.length ? <Grid list={newArrivals}/> : <p className="empty-state">New arrivals are on the way. Discover our current collection now.</p>}
     </section>
 
     {deals.length > 0 && <section className="home-section deals-section">
-      <div className="section-heading section-heading-row"><div><p className="eyebrow">LIMITED-TIME PRICES</p><h2>Beauty deals you don&apos;t want to miss.</h2></div><Link href="/shop" className="text-link">Shop all offers <span>â†’</span></Link></div>
+      <div className="section-heading section-heading-row"><div><p className="eyebrow">LIMITED-TIME PRICES</p><h2>Beauty deals you don&apos;t want to miss.</h2></div><Link href="/shop" className="text-link">Shop all offers <span aria-hidden="true">→</span></Link></div>
       <Grid list={deals}/>
     </section>}
 
     <section className="brand-story" style={{backgroundImage:'linear-gradient(90deg,rgba(241,238,231,.97) 0%,rgba(241,238,231,.93) 38%,rgba(241,238,231,.75) 58%,rgba(241,238,231,.12) 100%),url("/images/Luxury%20Red%20Skincare%20Advertisement.png")'}}>
-      <div className="brand-story-copy"><p className="eyebrow">THE GLAMIFY BEAUTY STORY</p><h2>More than beauty.<br/><em>It&apos;s your expression.</em></h2><p>{settings.brandStory||"At GlamifyBeauty, we believe beauty is personal. Thatâ€™s why we bring together beauty and cosmetic essentials that help you express your individuality, enhance your routine and embrace your confidence."}</p><ul><li>Carefully selected products</li><li>Convenient shopping experience</li><li>Customer-focused service</li><li>Reliable delivery</li></ul><Link href="/shop" className="text-link">Discover GlamifyBeauty <span>â†’</span></Link></div>
+      <div className="brand-story-copy"><p className="eyebrow">THE GLAMIFY BEAUTY STORY</p><h2>More than beauty.<br/><em>It&apos;s your expression.</em></h2><p>{settings.brandStory||"At GlamifyBeauty, we believe beauty is personal. That’s why we bring together beauty and cosmetic essentials that help you express your individuality, enhance your routine and embrace your confidence."}</p><ul><li>Carefully selected products</li><li>Convenient shopping experience</li><li>Customer-focused service</li><li>Reliable delivery</li></ul><Link href="/shop" className="text-link">Discover GlamifyBeauty <span aria-hidden="true">→</span></Link></div>
     </section>
 
     <section className="home-section journal-section" aria-labelledby="journal-title">
@@ -146,7 +146,7 @@ export default async function Home({searchParams}:{searchParams:Promise<{newslet
             <h2 id="journal-title">A little beauty inspiration.</h2>
             <p>Thoughtful skincare, makeup and beauty guides to help you find what feels right for your everyday routine.</p>
           </div>
-          <Link href="/journal" className="journal-view-all">Explore the journal <span aria-hidden="true">â†’</span></Link>
+          <Link href="/journal" className="journal-view-all">Explore the journal <span aria-hidden="true">→</span></Link>
         </div>
         <div className="journal-grid">
           {journalPosts.map((post,index)=><article className="journal-card" key={post.slug}>
@@ -157,7 +157,7 @@ export default async function Home({searchParams}:{searchParams:Promise<{newslet
               <div className="journal-card-meta"><span>{post.category}</span><span className="journal-card-index">{String(index+1).padStart(2,"0")} / {String(journalPosts.length).padStart(2,"0")}</span></div>
               <h3><Link href={`/journal/${post.slug}`}>{post.title}</Link></h3>
               <p>{post.description}</p>
-              <Link href={`/journal/${post.slug}`} className="journal-card-read">Read the story <span aria-hidden="true">â†’</span></Link>
+              <Link href={`/journal/${post.slug}`} className="journal-card-read">Read the story <span aria-hidden="true">→</span></Link>
             </div>
           </article>)}
         </div>
@@ -170,7 +170,7 @@ export default async function Home({searchParams}:{searchParams:Promise<{newslet
         <label htmlFor="newsletter-email">Be the first to discover new arrivals, exclusive offers and beauty inspiration.</label>
         <div className="newsletter-signup">
           <input id="newsletter-email" name="email" type="email" required autoComplete="email" placeholder="Email address" aria-label="Email address"/>
-          <button type="submit">Subscribe <span aria-hidden="true">â†’</span></button>
+          <button type="submit">Subscribe <span aria-hidden="true">→</span></button>
         </div>
         <label className="newsletter-consent">
           <input name="consent" type="checkbox" required/>

@@ -165,7 +165,7 @@ button { cursor:pointer; }
 .brand-story h2 { margin:0 0 22px; font-size:58px; line-height:.95; }
 .brand-story-copy>p:not(.eyebrow) { color:#555; line-height:1.75; }
 .brand-story ul { list-style:none; padding:20px 0 20px; margin:20px 0; border-top:1px solid #d5d1c8; border-bottom:1px solid #d5d1c8; display:grid; grid-template-columns:1fr 1fr; gap:12px; font-size:12px; }
-.brand-story ul li:before { content:"â€¢"; color:var(--red); margin-right:8px; }
+.brand-story ul li:before { content:"•"; color:var(--red); margin-right:8px; }
 .brand-story-copy .text-link { align-self:flex-start; }
 
 .journal-section.home-section { max-width:none; margin:72px 0 0; padding:76px max(44px,calc((100vw - 1352px)/2)) 84px; background:#f7f5f2; }

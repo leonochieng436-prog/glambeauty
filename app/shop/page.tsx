@@ -182,9 +182,9 @@ export default async function Shop({searchParams}:{searchParams:SearchParams}) {
         </div>}
 
         {pageCount>1&&<nav className="shop-pagination" aria-label="Product pagination">
-          {safePage>1&&<Link href={paginationParams(safePage-1)} rel="prev" aria-label="Previous page">â† Previous</Link>}
+          {safePage>1&&<Link href={paginationParams(safePage-1)} rel="prev" aria-label="Previous page">          ← Previous</Link>}
           {Array.from({length:pageCount},(_,index)=>index+1).filter(target=>target===1||target===pageCount||Math.abs(target-safePage)<=1).map(target=><Link key={target} href={paginationParams(target)} className={target===safePage?"is-active":""} aria-current={target===safePage?"page":undefined}>{target}</Link>)}
-          {safePage<pageCount&&<Link href={paginationParams(safePage+1)} rel="next" aria-label="Next page">Next â†’</Link>}
+          {safePage<pageCount&&<Link href={paginationParams(safePage+1)} rel="next" aria-label="Next page">          Next →</Link>}
         </nav>}
       </main>
     </div>

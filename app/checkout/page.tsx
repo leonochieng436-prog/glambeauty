@@ -97,7 +97,7 @@ export default function Checkout() {
     setBusy(false);
   }
 
-  if(!ready) return <p className="wrap">Loading your cartâ€¦</p>;
+  if(!ready) return <p className="wrap">  Loading your cart…</p>;
   if(!lines.length) return <p className="wrap">Your cart is empty. <a className="underline" href="/shop">Browse the shop</a>.</p>;
 
   return <div className="wrap grid gap-10 md:grid-cols-2">
@@ -106,7 +106,7 @@ export default function Checkout() {
       {lines.map(([slug,item])=><div key={slug} className="flex items-center justify-between gap-3 border-b py-3">
         <span>{item.name}<br/>{kes(item.price*item.qty)}</span>
         <span className="flex items-center gap-3">
-          <button type="button" aria-label="Decrease" onClick={()=>set(slug,{...item,qty:item.qty-1})}>âˆ’</button>
+          <button type="button" aria-label="Decrease" onClick={()=>set(slug,{...item,qty:item.qty-1})}>          −</button>
           {item.qty}
           <button type="button" aria-label="Increase" onClick={()=>set(slug,{...item,qty:item.qty+1})}>+</button>
           <button type="button" className="text-red" onClick={()=>set(slug,null)}>Remove</button>
@@ -143,7 +143,7 @@ export default function Checkout() {
       <input className="field" name="address" type="text" placeholder="Delivery address (optional)" aria-label="Delivery address (optional)"/>
       <textarea className="field" name="instructions" placeholder="Delivery instructions (optional)" aria-label="Delivery instructions (optional)"/>
       {error&&<p role="alert" className="text-red">{error}</p>}
-      <button className="btn w-full" disabled={busy}>{busy?"Opening WhatsAppâ€¦":"Checkout via WhatsApp"}</button>
+      <button className="btn w-full" disabled={busy}>{busy?"      Opening WhatsApp…":"Checkout via WhatsApp"}</button>
     </form>
   </div>;
 }

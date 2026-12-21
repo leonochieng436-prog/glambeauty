@@ -712,7 +712,8 @@ button { cursor:pointer; }
 .admin-sidebar-brand { display:flex; align-items:center; gap:12px; min-height:49px; padding:0 12px 21px; border-bottom:1px solid #333; font-size:14px; font-weight:800; letter-spacing:.11em; }
 .admin-brand-mark { width:34px; height:34px; flex:0 0 34px; display:grid; place-items:center; border:1px solid #b91c1c; color:#fff; font-family:var(--f-display); font-size:22px; }
 .admin-sidebar-brand small,.admin-profile small { display:block; margin-top:4px; color:#969696; font-size:8px; letter-spacing:.17em; }
-.admin-sidebar nav { flex:1; overflow:auto; padding-top:16px; }
+.admin-sidebar nav { flex:1; overflow:auto; padding-top:16px; scrollbar-width:none; -ms-overflow-style:none; }
+.admin-sidebar nav::-webkit-scrollbar { display:none; }
 .admin-sidebar nav section { margin-bottom:18px; }
 .admin-nav-label { margin:0 10px 8px; color:#777; font-size:9px; font-weight:800; letter-spacing:.17em; text-transform:uppercase; }
 .admin-sidebar nav a { min-height:42px; display:flex; align-items:center; gap:12px; margin:2px 0; padding:0 10px; color:#c7c7c7; font-size:12px; transition:background .15s,color .15s; }

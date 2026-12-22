@@ -21,6 +21,7 @@ const collectionLabels:Record<string,string>={best:"Best sellers",new:"New arriv
 export async function generateMetadata({searchParams}:{searchParams:SearchParams}):Promise<Metadata> {
   const params=await searchParams;
   const category=text(params.category).trim();
+  const subcategory=text(params.subcategory).trim();
   const query=text(params.q).trim();
   const title=category?`${categoryName(category)} Products`:query?`Search: ${query}`:"Shop";
   const canonical = category ? `/shop?category=${encodeURIComponent(category)}` : "/shop";
@@ -37,6 +38,7 @@ export default async function Shop({searchParams}:{searchParams:SearchParams}) {
   const params=await searchParams;
   const q=text(params.q).trim();
   const category=text(params.category).trim();
+  const subcategory=text(params.subcategory).trim();
   const brand=text(params.brand).trim();
   const availability=text(params.availability).trim();
   const collection=text(params.collection).trim();
@@ -52,17 +54,23 @@ export default async function Shop({searchParams}:{searchParams:SearchParams}) {
   ]);
   const settings=Object.fromEntries(settingRows.map(row=>[row.key,row.value]));
   const categoryMap=new Map<string,number>();
+  const subcategoryMap=new Map<string,number>();
   const brands=new Set<string>();
   for(const product of products) {
     if(product.category.trim()) categoryMap.set(product.category,(categoryMap.get(product.category)||0)+1);
+    if(product.subcategory?.trim() && (!category || product.category===category)) {
+      subcategoryMap.set(product.subcategory,(subcategoryMap.get(product.subcategory)||0)+1);
+    }
     if(product.brand.trim()) brands.add(product.brand);
   }
   const categories=Array.from(categoryMap.entries()).sort((a,b)=>a[0].localeCompare(b[0]));
+  const subcategories=Array.from(subcategoryMap.entries()).sort((a,b)=>a[0].localeCompare(b[0]));
   const brandOptions=Array.from(brands).sort((a,b)=>a.localeCompare(b));
 
   const query=q.toLowerCase();
   const filtered=products.filter(product=>{
     if(category && product.category!==category) return false;
+    if(subcategory && product.subcategory!==subcategory) return false;
     if(brand && product.brand!==brand) return false;
     if(min!==null && product.price<min) return false;
     if(max!==null && product.price>max) return false;
@@ -73,7 +81,7 @@ export default async function Shop({searchParams}:{searchParams:SearchParams}) {
     if(collection==="sale" && !(product.was && product.was>product.price)) return false;
     if(collection==="featured" && !product.best) return false;
     if(query) {
-      const searchable=`${product.name} ${product.brand} ${product.category}`.toLowerCase();
+      const searchable=`${product.name} ${product.brand} ${product.category} ${product.subcategory??""}`.toLowerCase();
       if(!searchable.includes(query)) return false;
     }
     return true;
@@ -95,7 +103,7 @@ export default async function Shop({searchParams}:{searchParams:SearchParams}) {
   const withParam=(key:string,value:string) => {
     const next=new URLSearchParams();
     for(const [param,raw] of Object.entries(params)) {
-      if(typeof raw==="string" && param!==key && param!=="page") next.set(param,raw);
+      if(typeof raw==="string" && param!==key && param!=="page" && !(key==="category" && param==="subcategory")) next.set(param,raw);
     }
     if(value) next.set(key,value);
     return `/shop${next.size?`?${next.toString()}`:""}`;
@@ -137,14 +145,16 @@ export default async function Shop({searchParams}:{searchParams:SearchParams}) {
     <div className="shop-layout">
       <ShopFilters
         categories={categories.map(([name,count])=>({name:categoryName(name),count,value:name}))}
+        subcategories={subcategories.map(([name,count])=>({name,count,value:name}))}
         brands={brandOptions}
-        state={{q,category,brand,availability,collection,sort,min:min??"",max:max??""}}
+        state={{q,category,subcategory,brand,availability,collection,sort,min:min??"",max:max??""}}
       />
       <main className="shop-results" id="shop-results">
         <div className="shop-results-toolbar">
           <p><strong>{filtered.length}</strong> {filtered.length===1?"product":"products"}{q?` matching "${q}"`:category?` in ${categoryName(category)}`:""}</p>
           <form action="/shop" className="shop-sort">
             {category&&<input type="hidden" name="category" value={category}/>}
+            {subcategory&&<input type="hidden" name="subcategory" value={subcategory}/>}
             {brand&&<input type="hidden" name="brand" value={brand}/>}
             {availability&&<input type="hidden" name="availability" value={availability}/>}
             {collection&&<input type="hidden" name="collection" value={collection}/>}
@@ -163,9 +173,10 @@ export default async function Shop({searchParams}:{searchParams:SearchParams}) {
           </form>
         </div>
 
-        {(q||category||brand||availability||collection||min!==null||max!==null)&&<div className="active-filters" aria-label="Active filters">
+        {(q||category||subcategory||brand||availability||collection||min!==null||max!==null)&&<div className="active-filters" aria-label="Active filters">
           {q&&<Link href={clearParam("q")}>Search: {q}<span aria-hidden="true">Ã—</span></Link>}
           {category&&<Link href={clearParam("category")}>{categoryName(category)}<span aria-hidden="true">Ã—</span></Link>}
+          {subcategory&&<Link href={clearParam("subcategory")}>{subcategory}<span aria-hidden="true">Ã—</span></Link>}
           {brand&&<Link href={clearParam("brand")}>{brand}<span aria-hidden="true">Ã—</span></Link>}
           {availability&&<Link href={clearParam("availability")}>{availability==="in"?"In stock":"Out of stock"}<span aria-hidden="true">Ã—</span></Link>}
           {collection&&<Link href={clearParam("collection")}>{collectionLabels[collection]||collection}<span aria-hidden="true">Ã—</span></Link>}

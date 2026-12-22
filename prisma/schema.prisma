@@ -13,6 +13,7 @@ model Product {
   name              String
   brand             String
   category          String
+  subcategory       String?
   price             Int
   was               Int?
   costPrice         Int?

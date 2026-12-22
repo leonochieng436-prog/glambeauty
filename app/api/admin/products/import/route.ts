@@ -11,6 +11,7 @@ type ImportedProduct = {
   name: string;
   brand: string;
   category: string;
+  subcategory?: string | null;
   price: number;
   was: number | null;
   costPrice: number | null;
@@ -31,7 +32,7 @@ type ImportedProduct = {
 
 const maxFileSize = 2 * 1024 * 1024;
 const allowedHeaders = new Set([
-  "slug", "sku", "name", "brand", "category", "price", "was", "costprice",
+  "slug", "sku", "name", "brand", "category", "subcategory", "price", "was", "costprice",
   "stock", "lowstockthreshold", "image", "about", "use", "ingredients", "size",
   "specifications", "galleryimages", "isnew", "best", "active"
 ]);
@@ -161,9 +162,12 @@ function validateRow(record: CsvRecord, headers: Map<string, number>): ImportedP
   const name = value("name");
   const brand = value("brand");
   const category = value("category");
+  const subcategory = headers.has("subcategory") ? value("subcategory") : null;
+  const subcategoryProvided = headers.has("subcategory");
   if (!name || name.length > 160) throw new Error("Name is required and must be 160 characters or fewer.");
   if (!brand || brand.length > 100) throw new Error("Brand is required and must be 100 characters or fewer.");
   if (!category || category.length > 80) throw new Error("Category is required and must be 80 characters or fewer.");
+  if (subcategory && subcategory.length > 80) throw new Error("Subcategory must be 80 characters or fewer.");
 
   const slugInput = value("slug");
   const slug = slugInput || makeSlug(name);
@@ -196,7 +200,9 @@ function validateRow(record: CsvRecord, headers: Map<string, number>): ImportedP
     });
   }
   return {
-    slug, sku, name, brand, category, price, was,
+    slug, sku, name, brand, category,
+    ...(subcategoryProvided ? { subcategory: subcategory || null } : {}),
+    price, was,
     costPrice: parseOptionalInteger(value("costprice"), "Cost price"),
     stock: parseInteger(value("stock"), "Stock", 0),
     lowStockThreshold: value("lowstockthreshold") ? parseInteger(value("lowstockthreshold"), "Low-stock threshold", 0) : 5,
@@ -288,6 +294,7 @@ export async function POST(request: Request) {
           where: { slug: product.slug },
           create: {
             slug: product.slug, sku: product.sku, name: product.name, brand: product.brand, category: product.category,
+            ...(product.subcategory !== undefined ? { subcategory: product.subcategory } : {}),
             price: product.price, was: product.was, costPrice: product.costPrice, stock: product.stock,
             lowStockThreshold: product.lowStockThreshold, image: product.image, about: product.about, use: product.use,
             ingredients: product.ingredients ?? null, size: product.size ?? null,
@@ -296,6 +303,7 @@ export async function POST(request: Request) {
           },
           update: {
             sku: product.sku, name: product.name, brand: product.brand, category: product.category,
+            ...(product.subcategory !== undefined ? { subcategory: product.subcategory } : {}),
             price: product.price, was: product.was, costPrice: product.costPrice, stock: product.stock,
             lowStockThreshold: product.lowStockThreshold, image: product.image, about: product.about, use: product.use,
             ...(product.ingredients !== undefined ? { ingredients: product.ingredients } : {}),
@@ -319,7 +327,7 @@ export async function POST(request: Request) {
           actor: "Admin", action: previous ? "imported update" : "imported",
           module: "Product", recordId: product.slug, details: `Imported ${saved.name} from CSV`
         } });
-      });
+      }, { maxWait: 15_000, timeout: 15_000 });
       imported++;
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {

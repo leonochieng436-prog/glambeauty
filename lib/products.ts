@@ -1,5 +1,5 @@
 export const categories = ["Skincare","Makeup","Haircare","Body Care","Fragrances","Accessories"];
-export type Product = { slug:string; name:string; brand:string; category:string; price:number; was?:number|null; stock:number; tone:string; isNew?:boolean; best?:boolean; about:string; use:string; image?:string|null; galleryImages?:string[]; sku?:string|null; lowStockThreshold?:number; active?:boolean };
+export type Product = { slug:string; name:string; brand:string; category:string; subcategory?:string|null; price:number; was?:number|null; stock:number; tone:string; isNew?:boolean; best?:boolean; about:string; use:string; image?:string|null; galleryImages?:string[]; sku?:string|null; lowStockThreshold?:number; active?:boolean };
 const p = (slug:string,name:string,category:string,price:number,tone:string,about:string,use:string,extra:Partial<Product>={}):Product =>
   ({slug,name,category,price,tone,about,use,brand:"Sample Brand",stock:12,...extra});
 export const products: Product[] = [

@@ -55,6 +55,7 @@ export async function saveProduct(form:FormData) {
   const name = text(form,"name",160);
   const slugInput = text(form,"slug",180);
   const slug = slugInput || name.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+  const subcategory = text(form,"subcategory",80) || null;
   const image = text(form,"image",1000);
   const galleryImages = productGalleryImages(form,image);
   if (!name || !slug) throw new Error("Product name and slug are required.");
@@ -72,6 +73,7 @@ export async function saveProduct(form:FormData) {
     name,
     brand:text(form,"brand",100),
     category:text(form,"category",80),
+    subcategory,
     about:text(form,"about",2000),
     use:text(form,"use",2000),
     ingredients:text(form,"ingredients",8000)||null,
@@ -158,6 +160,36 @@ export async function updateProductStatus(form:FormData) {
   revalidatePath("/admin");
   revalidatePath("/");
   revalidatePath("/shop");
+}
+
+export async function deleteProducts(form:FormData) {
+  await requireAdmin();
+  const submittedSlugs=form.getAll("productSlugs");
+  if(submittedSlugs.length===0||submittedSlugs.length>500) throw new Error("Select between 1 and 500 products to delete.");
+  const slugs=submittedSlugs.filter((value):value is string=>typeof value==="string");
+  if(slugs.length!==submittedSlugs.length||slugs.some(slug=>!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)||slug.length>180)) {
+    throw new Error("The selected products are invalid. Refresh the product list and try again.");
+  }
+  const uniqueSlugs=Array.from(new Set(slugs));
+  const deleted=await db.$transaction(async tx=>{
+    const products=await tx.product.findMany({where:{slug:{in:uniqueSlugs}},select:{slug:true,name:true}});
+    if(products.length!==uniqueSlugs.length) throw new Error("One or more selected products could not be found. Refresh the product list and try again.");
+    const result=await tx.product.deleteMany({where:{slug:{in:uniqueSlugs}}});
+    if(result.count!==products.length) throw new Error("The product list changed during deletion. Refresh the product list and try again.");
+    await tx.activityLog.createMany({data:products.map(product=>({
+      actor:"Admin",action:"deleted",module:"Product",recordId:product.slug,details:`Deleted product ${product.name}`
+    }))});
+    return products;
+  });
+  revalidatePath("/admin");
+  revalidatePath("/");
+  revalidatePath("/shop");
+  for(const product of deleted) revalidatePath(`/product/${product.slug}`);
+
+  const params=new URLSearchParams({view:"products"});
+  const query=String(form.get("q")??"").trim();
+  if(query) params.set("q",query);
+  redirect(`/admin?${params.toString()}`);
 }
 
 export async function adjustInventory(form:FormData) {

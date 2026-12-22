@@ -120,6 +120,7 @@ export default async function Page({ params }: Props) {
       <Link href="/">Home</Link><span aria-hidden="true">/</span>
       <Link href="/shop">Shop</Link><span aria-hidden="true">/</span>
       <Link href={`/shop?category=${encodeURIComponent(product.category)}`}>{product.category}</Link><span aria-hidden="true">/</span>
+      {product.subcategory&&<><Link href={`/shop?category=${encodeURIComponent(product.category)}&subcategory=${encodeURIComponent(product.subcategory)}`}>{product.subcategory}</Link><span aria-hidden="true">/</span></>}
       <span aria-current="page">{product.name}</span>
     </nav>
 

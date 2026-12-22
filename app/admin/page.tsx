@@ -4,6 +4,7 @@ import { isAdmin } from "@/lib/auth";
 import { kes } from "@/lib/products";
 import { AdminNavigation } from "@/components/admin-navigation";
 import { adjustInventory, login, restorePolicyRevision, savePolicy, saveProduct, saveSettings, setSubscriberStatus, updateOrder, updateProductStatus } from "./actions";
+import { BulkDeleteProducts, SelectAllProducts } from "@/components/bulk-delete-products";
 import { PolicyEditor } from "@/components/policy-editor";
 import { CloudinaryImageInput } from "@/components/cloudinary-image-input";
 import { ProductGalleryInput } from "@/components/product-gallery-input";
@@ -21,7 +22,7 @@ const allowed:Record<string,string[]> = {Placed:["Confirmed","Cancelled"],Pendin
 function ProductForm({product}:{product?:Product}) {
   const fields:[keyof Product,string,string][] = [
     ["name","Product name","text"],["slug","Slug","text"],["sku","SKU","text"],
-    ["brand","Brand","text"],["category","Category","text"],["price","Selling price (KES)","number"],
+    ["brand","Brand","text"],["category","Category","text"],["subcategory","Subcategory","text"],["price","Selling price (KES)","number"],
     ["was","Previous price (KES)","number"],["costPrice","Cost price (KES)","number"],
     ["stock","Stock quantity","number"],["lowStockThreshold","Low-stock threshold","number"],
     ["about","Short description","textarea"],["use","How to use","textarea"],
@@ -110,11 +111,11 @@ async function ProductsView(q:string) {
   const products=await db.product.findMany({where:q?{OR:[{name:{contains:q,mode:"insensitive"}},{brand:{contains:q,mode:"insensitive"}},{category:{contains:q,mode:"insensitive"}},{sku:{contains:q,mode:"insensitive"}}]}:undefined,orderBy:{createdAt:"desc"}});
   return <>
     <PageTitle eyebrow="CATALOG" title="Products" description="Manage product information, prices, merchandising and publication."/>
-    <section className="admin-panel"><div className="admin-panel-heading"><div><p>PRODUCT CATALOG</p><h2>{products.length} products</h2></div><a href="#create-product" className="admin-primary">Add a product +</a></div>
+    <section className="admin-panel"><div className="admin-panel-heading"><div><p>PRODUCT CATALOG</p><h2>{products.length} products</h2></div><div className="admin-product-actions">{products.length>0&&<BulkDeleteProducts query={q}/>}<a href="#create-product" className="admin-primary">Add a product +</a></div></div>
       <div className="admin-product-tools"><a className="admin-secondary" href="/admin/export?entity=products">Export products CSV ↓</a></div>
       <form className="admin-search"><input name="q" defaultValue={q} placeholder="Search product, brand or SKU"/><input type="hidden" name="view" value="products"/><button>Search</button></form>
-      {products.length ? <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Product</th><th>SKU / Category</th><th>Price</th><th>Stock</th><th>Flags</th><th>State</th></tr></thead><tbody>
-        {products.map(product=><tr key={product.slug}><td><strong>{product.name}</strong><small>{product.brand}</small><details className="admin-row-edit"><summary>Edit details</summary><ProductForm product={product}/></details></td><td>{product.sku||"—"}<small>{product.category}</small></td><td>{money(product.price)}{product.was&&<small>Was {money(product.was)}</small>}</td><td>{product.stock}<small>Alert at {product.lowStockThreshold}</small></td><td>{product.best&&<span className="admin-badge badge-good">Bestseller</span>} {product.isNew&&<span className="admin-badge">New</span>}</td><td><form action={updateProductStatus}><input type="hidden" name="slug" value={product.slug}/><input type="hidden" name="active" value={String(!product.active)}/><button className={`admin-status ${product.active?"status-live":"status-off"}`}>{product.active?"Published · unpublish":"Draft · publish"}</button></form></td></tr>)}
+      {products.length ? <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th><SelectAllProducts/></th><th>Product</th><th>SKU / Category</th><th>Price</th><th>Stock</th><th>Flags</th><th>State</th></tr></thead><tbody>
+        {products.map(product=><tr key={product.slug}><td><input className="admin-product-select" type="checkbox" name="productSlugs" value={product.slug} form="bulk-delete-products" aria-label={`Select ${product.name} for deletion`}/></td><td><strong>{product.name}</strong><small>{product.brand}</small><details className="admin-row-edit"><summary>Edit details</summary><ProductForm product={product}/></details></td><td>{product.sku||"—"}<small>{product.category}</small></td><td>{money(product.price)}{product.was&&<small>Was {money(product.was)}</small>}</td><td>{product.stock}<small>Alert at {product.lowStockThreshold}</small></td><td>{product.best&&<span className="admin-badge badge-good">Bestseller</span>} {product.isNew&&<span className="admin-badge">New</span>}</td><td><form action={updateProductStatus}><input type="hidden" name="slug" value={product.slug}/><input type="hidden" name="active" value={String(!product.active)}/><button className={`admin-status ${product.active?"status-live":"status-off"}`}>{product.active?"Published · unpublish":"Draft · publish"}</button></form></td></tr>)}
       </tbody></table></div> : <Empty>No products match this search.</Empty>}
     </section>
     <ProductCsvImport/>
@@ -173,7 +174,7 @@ async function PaymentsView() {
 }
 
 async function CatalogView() {
-  const products=await db.product.findMany({select:{brand:true,category:true},orderBy:{category:"asc"}});
+  const products=await db.product.findMany({select:{brand:true,category:true,subcategory:true},orderBy:{category:"asc"}});
   const cats=Array.from(new Set(products.map(p=>p.category))).sort();
   const brands=Array.from(new Set(products.map(p=>p.brand))).sort();
   return <><PageTitle eyebrow="PRODUCT TAXONOMY" title="Categories & brands" description="Manage the storefront taxonomy through product listings without orphaning catalog records."/><div className="admin-columns"><section className="admin-panel"><div className="admin-panel-heading"><div><p>CATEGORIES</p><h2>{cats.length} in use</h2></div></div>{cats.length?cats.map(c=><div className="admin-catalog-row" key={c}><strong>{c}</strong><span>{products.filter(p=>p.category===c).length} products</span><Link href={`/admin?view=products&q=${encodeURIComponent(c)}`}>Find products →</Link></div>):<Empty>No categories have products.</Empty>}</section><section className="admin-panel"><div className="admin-panel-heading"><div><p>BRANDS</p><h2>{brands.length} in use</h2></div></div>{brands.length?brands.map(b=><div className="admin-catalog-row" key={b}><strong>{b}</strong><span>{products.filter(p=>p.brand===b).length} products</span><Link href={`/admin?view=products&q=${encodeURIComponent(b)}`}>Find products →</Link></div>):<Empty>No brands have products.</Empty>}</section></div><p className="admin-callout">Create new category and brand values in the product editor. Existing product text is retained so catalog updates do not detach products.</p></>;
